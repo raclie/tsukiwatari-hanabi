@@ -17,5 +17,11 @@ body:
   - type: input
     id: environment
     attributes:
-      label: 端末・ブラウザー・取り込んだ公開版（分かる範囲で）
+      label: 端末・ブラウザー（分かる範囲で）
       description: 個人情報や非公開のURLは書かないでください。
+  - type: input
+    id: public-revision
+    attributes:
+      label: 使った配布版（任意）
+      placeholder: https://github.com/raclie/tsukiwatari-hanabi/tree/公開コミット番号
+      description: 公開リポジトリのコミットURLか番号を記入してください。不明なら空欄で構いません。
