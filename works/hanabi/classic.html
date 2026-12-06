@@ -60,10 +60,14 @@
     font-size: 14px;
   }
   #startOverlay.hidden { opacity: 0; pointer-events: none; }
+  #classicStart { min-height:44px; padding:.55em 1.3em; border-radius:.4em; background:#ffe8b0; color:#172334; border:0; font:inherit; cursor:pointer; }
+  #classicStart:focus-visible { outline:3px solid white; outline-offset:4px; }
+  #startOverlay p { max-width:30em; padding:0 1rem; text-align:center; }
+  @media (prefers-reduced-motion: reduce) { #startOverlay { transition:none; } }
 </style>
 </head>
 <body>
-<div id="ui">
+<div id="ui" hidden>
   月渡川花火大会・軽量版<br>
   <small>タップで打ち上げ / Sで音 / Fで全画面</small><br>
   <button id="classicSound" type="button" aria-pressed="true">音：オン</button>
@@ -72,7 +76,8 @@
 </div>
 <div id="startOverlay">
   <h1>花 火</h1>
-  <p>クリックして始める</p>
+  <button type="button" id="classicStart">軽量版で観る</button>
+  <p>開演すると花火が自動で上がります。画面をタップすると、そこへもう一発。音は S、全画面は F でも切り替えられます。</p>
 </div>
 <canvas id="sky"></canvas>
 <canvas id="fw"></canvas>
@@ -478,7 +483,7 @@ document.documentElement.dataset.hanabiBackground = riverScene.id;
           
     sparks.push(new Spark(x, y, 0, 0, '#ffffff', 1.0, 10));
     smokes.push(new Smoke(x, y));
-    shake = Math.min(shake + 6, 12);
+    if(!reduceMotion.matches)shake = Math.min(shake + 6, 12);
 
     const size = 0.9 + Math.random() * 0.6;
     playBoom(size);
@@ -667,6 +672,8 @@ document.documentElement.dataset.hanabiBackground = riverScene.id;
 
                                     
   let lastAuto = 0;
+  const reduceMotion=window.matchMedia('(prefers-reduced-motion: reduce)');
+  let showStarted=false;
   let lastTime = performance.now();
 
   function loop(now) {
@@ -679,6 +686,7 @@ document.documentElement.dataset.hanabiBackground = riverScene.id;
     ctx.globalCompositeOperation = 'lighter';
 
               
+    if(reduceMotion.matches)shake=0;
     const sx = (Math.random()-0.5) * shake;
     const sy = (Math.random()-0.5) * shake;
     shake *= 0.9;
@@ -762,7 +770,14 @@ document.documentElement.dataset.hanabiBackground = riverScene.id;
     if(soundOn && !audio && (window.AudioContext || window.webkitAudioContext)) {try{initAudio();}catch{audio=null;}}
     if (soundOn && audio?.state === 'suspended') audio.resume().catch(()=>{});
     if (e.target.id === 'startOverlay' || e.target.closest('#startOverlay')) {
-      document.getElementById('startOverlay').classList.add('hidden');
+      if(showStarted)return;
+      showStarted=true;
+      const overlay=document.getElementById('startOverlay');
+      overlay.classList.add('hidden');overlay.inert=true;
+      document.getElementById('classicStart').disabled=true;
+      document.getElementById('ui').hidden=false;soundButton.focus({preventScroll:true});
+      overlay.setAttribute('aria-hidden','true');
+      lastTime=performance.now();requestAnimationFrame(loop);
                    
       for (let i = 0; i < 5; i++) setTimeout(launch, i*250);
       return;
@@ -784,7 +799,6 @@ document.documentElement.dataset.hanabiBackground = riverScene.id;
 
                                 
   resize();
-  requestAnimationFrame(loop);
 })();
 </script>
 </body>
