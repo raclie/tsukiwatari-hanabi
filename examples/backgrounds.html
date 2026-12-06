@@ -13,13 +13,15 @@
 <select id="era"><option value="1970s" selected>1970年代の商店街</option><option value="modern">現代の月渡川</option></select>
 <p>街の高さと、山ぎわの灯りを見比べてください。川と台船の位置は同じです。切り替えると上演は最初からになります。</p>
 <iframe src="../works/hanabi/index.html?background=1970s" title="月渡川花火大会の背景見本" allow="fullscreen" allowfullscreen></iframe>
+<p><a id="openPlayer" href="../works/hanabi/index.html?background=1970s">選んだ街並みでプレイヤーだけを開く</a></p>
 <script>
   const player=document.querySelector('iframe');
   document.querySelector('#era').addEventListener('change',event=>{
     const url=new URL(player.src);
     if(event.target.value==='modern')url.searchParams.delete('background');
     else url.searchParams.set('background',event.target.value);
-    player.src=url.href;
+    document.getElementById('openPlayer').href=url.href;
+    player.contentWindow.location.replace(url.href);
   });
 </script>
 </html>
