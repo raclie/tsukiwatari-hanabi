@@ -590,6 +590,11 @@
 #openingSettingsHint{position:absolute;top:calc(100% + 5px);right:0;pointer-events:none;white-space:nowrap;font:12px/1.4 system-ui,sans-serif;letter-spacing:.025em;color:#efe4c8}
 #setBtn:has(#openingSettingsHint:not([hidden])){opacity:1}
 #setBtn[aria-expanded=true] #openingSettingsHint{display:none}
+#setBtn:focus-visible{outline:2px solid #ffe0a6;outline-offset:3px;opacity:1}
+@media(pointer:coarse){
+  #setBtn{min-height:44px;min-width:44px}
+  #setPanel{top:calc(62px + env(safe-area-inset-top,0px));max-height:calc(100dvh - 74px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px))}
+}
 @media(max-width:355px){#openingChoices{gap:8px}#openingChoices #ovStart,#openingChoices #programmeDoor{padding-inline:12px}}
 @media(forced-colors:active){#openingChoices button:focus-visible{outline-color:Highlight}}
 </style>
@@ -11203,8 +11208,11 @@ document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape') {                                   
     const p2 = document.getElementById('setPanel');
     if (!p2.hidden) {
+      const returnToSettings = p2.contains(document.activeElement);
       p2.hidden = true;
-      document.getElementById('setBtn').setAttribute('aria-expanded', 'false');
+      const trigger = document.getElementById('setBtn');
+      trigger.setAttribute('aria-expanded', 'false');
+      if (returnToSettings) trigger.focus({preventScroll:true});
     }
     return;
   }
