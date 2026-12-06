@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="ja">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>同じ川、二つの時代 ― 月渡川花火大会</title>
+<style>
+  body{max-width:64rem;margin:2rem auto;padding:0 1rem;color:#172936;background:white;font:1rem/1.7 system-ui,sans-serif}
+  h1{font-family:serif;font-weight:500}select{font:inherit;padding:.25rem .5rem}
+  iframe{display:block;width:100%;aspect-ratio:16/9;min-height:18rem;border:0;background:#060a1a}
+</style>
+<h1>同じ川、二つの時代</h1>
+<label for="era">対岸の街並み</label>
+<select id="era"><option value="1970s" selected>1970年代の商店街</option><option value="modern">現代の月渡川</option></select>
+<p>街の高さと、山ぎわの灯りを見比べてください。川と台船の位置は同じです。切り替えると上演は最初からになります。</p>
+<iframe src="../works/hanabi/index.html?background=1970s" title="月渡川花火大会の背景見本" allow="fullscreen" allowfullscreen></iframe>
+<script>
+  const player=document.querySelector('iframe');
+  document.querySelector('#era').addEventListener('change',event=>{
+    const url=new URL(player.src);
+    if(event.target.value==='modern')url.searchParams.delete('background');
+    else url.searchParams.set('background',event.target.value);
+    player.src=url.href;
+  });
+</script>
+</html>

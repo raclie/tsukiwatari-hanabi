@@ -682,6 +682,23 @@
 (() => {
 'use strict';
 
+                                                                                           
+function riverBackground(search, definitions) {
+  const city = { id: 'modern', layout: 'city', streetlight: 'teal' };
+  const id = new URLSearchParams(search).get('background');
+  if (!id || id === 'modern' || !/^[a-z0-9][a-z0-9-]{0,47}$/.test(id)) return city;
+  if (id === '1970s') return { id, layout: 'market', streetlight: 'amber' };
+  try {
+    const profiles = JSON.parse(definitions || '{}');
+    const p = Object.hasOwn(profiles, id) && profiles[id];
+    if (!p || !['city','market'].includes(p.layout) || !['teal','amber'].includes(p.streetlight)) return city;
+    return { id, layout: p.layout, streetlight: p.streetlight,
+      seed: Number.isInteger(p.seed) && p.seed >= 0 && p.seed <= 0xffffffff ? p.seed : undefined };
+  } catch { return city; }
+}
+const riverScene = riverBackground(location.search, document.getElementById('hanabi-backgrounds')?.textContent);
+document.documentElement.dataset.hanabiBackground = riverScene.id;
+
                                                                                 
 const trialQuery=new URLSearchParams(location.hash.slice(1));
 const trialAct=/^[1-5]$/.test(trialQuery.get('try-act')||'')?Number(trialQuery.get('try-act')):0;
@@ -788,7 +805,7 @@ const gl = glCanvas.getContext('webgl2', {
   antialias: false, alpha: false, depth: false, stencil: false,
   powerPreference: 'high-performance',
 });
-if (!gl) { if(trialAct){document.body.replaceChildren();trialBar('試演の描画を開始できませんでした。');}else location.replace('classic.html'); return; }
+if (!gl) { if(trialAct){document.body.replaceChildren();trialBar('試演の描画を開始できませんでした。');}else location.replace('classic.html'+(riverScene.id==='modern'?'':'?background='+encodeURIComponent(riverScene.id))); return; }
 const hasFloat = !!gl.getExtension('EXT_color_buffer_float');
 const FMT = hasFloat ? gl.RGBA16F : gl.RGBA8;
 
@@ -3465,6 +3482,24 @@ function townBuild() {
 }
                    
 
+                                                                                           
+function applyRiverBackground(town, profile) {
+  if (profile.seed !== undefined) town.seed = profile.seed;
+  if (profile.layout !== 'market') return;
+  town.name = '月渡川の商店街と町工場';
+  const retained = new Set(['school', 'gym', 'temple', 'fire']);
+  town.landmarks = town.landmarks.filter(b => retained.has(b.id)).concat([
+    { id:'sento', name:'川湯の煙突', kind:'chimney', x:-62, z:524, w:2.8, d:2.8, h:27, rot:0, tint:1 },
+    { id:'workshop', kind:'shed', x:-49, z:518, w:27, d:17, h:6, fl:3, roof:'gable', rh:3, ridge:0, rot:0.04, face:'blank', tint:1 },
+    { id:'station', kind:'house', x:29, z:618, w:29, d:10, h:4.9, fl:2.6, roof:'gable', rh:2.9, ridge:0, rot:0.04, lit:1, warm:1, tint:2 }
+  ]);
+  town.districts = town.districts.filter(d => d.type !== 'strip').map(d =>
+    d.type === 'works' ? d : { ...d, type:'old' });
+  town.avenues = town.avenues.map(a => ({ ...a, step:a.step * 1.8 }));
+  town.roads = town.roads.map(r => ({ ...r, step:r.step * 1.6, pow:r.pow * .78 }));
+}
+applyRiverBackground(TOWN, riverScene);
+
 let townData = null;                                  
 let townScene = null;                            
 
@@ -3499,8 +3534,9 @@ function townStreetAir(c, cam) {
     c.translate((i + .5) * step, midY);
     c.scale(step * 2.6, cam.F * (.19 + .08 * weight));
     const g = c.createRadialGradient(0,0,0,0,0,1);
-    g.addColorStop(0, 'rgba(22,81,84,' + (.32 * weight) + ')');
-    g.addColorStop(.45, 'rgba(16,65,73,' + (.19 * weight) + ')');
+    const amber = riverScene.streetlight === 'amber';
+    g.addColorStop(0, (amber ? 'rgba(96,65,35,' : 'rgba(22,81,84,') + (.32 * weight) + ')');
+    g.addColorStop(.45, (amber ? 'rgba(64,44,30,' : 'rgba(16,65,73,') + (.19 * weight) + ')');
     g.addColorStop(1, 'rgba(8,36,49,0)');
     c.fillStyle = g; c.fillRect(-1,-1,2,2); c.restore();
   }
@@ -8066,7 +8102,8 @@ function rememberConcertAct(){
   }
 }
 function actTrialURL(i,row){
-  const url=new URL(location.href);url.search='';
+  const url=new URL(location.href),bg=url.searchParams.get('background');url.search='';
+  if(bg && /^[a-z0-9][a-z0-9-]{0,47}$/.test(bg))url.searchParams.set('background',bg);
   url.hash=new URLSearchParams({'try-act':String(i+1),cue:row.id,shop:row.shop,unseen:row.unseen?'1':'0',...(row.bridgeBeat?{bridge:'beat'}:{}),...(row.openingPair?{pair:row.openingPair}:{}),...(row.waveTiming==='row'?{wave:'row'}:{}),...(row.raisedMiddle?{middle:'high'}:{}),...(row.lateRow?{last:'rest'}:{}),...(row.replyLeft?{reply:'left'}:{}),...(row.frameEdges?{edges:'inset'}:{}),...(row.smallSingles?{singles:'small'}:{}),...(row.bouquetSolo?{bouquet:'solo'}:{}),...(row.crownLow?{crown:'low'}:{}),...(row.crownLead?{lead:'pair'}:{})}).toString();
   return url.href;
 }

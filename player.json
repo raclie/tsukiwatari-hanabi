@@ -1,15 +1,15 @@
 {
   "schema": 1,
-  "sourceCommit": "77ebcbd2d0961500c9265ed53be33d220bdb007c",
+  "sourceCommit": "ffcf9be0f4e0c80c244ba103ab50b54a0354a9cf",
   "entry": "works/hanabi/index.html",
   "files": {
     "works/hanabi/index.html": {
-      "sha256": "f1ff83ddb3e0310fe177e7df695904bdfc81f8164abf95ccad5cd9fc8b673096",
-      "bytes": 594870
+      "sha256": "687b9a5e74c24a82ac2d037847aba04c8678051f42484ff1132763d322e07e1a",
+      "bytes": 597405
     },
     "works/hanabi/classic.html": {
-      "sha256": "c6b7274807c279ce21dcda5a63493f6b82eafce9d29138c845d755893cd34629",
-      "bytes": 22730
+      "sha256": "2864b34b437b2c7ca1780fbb3250419c0c81f13bf4ad6e973c788f8aac87d49e",
+      "bytes": 24437
     },
     "works/hanabi/samples/bouquet-portrait-breath.mp4": {
       "sha256": "539983735c5c96292c4fedcce24ea09f04a530a96baa592cc4c4eb74be23b9b7",

@@ -25,6 +25,27 @@ python -m http.server 8000 --bind 127.0.0.1
 
 `src` はホスト側のページから見た相対パスです。持ち出す単位は **[works/hanabi/](works/hanabi/) フォルダーごと**。本体は [index.html](works/hanabi/index.html)、WebGL2 非対応時の切替先は [classic.html](works/hanabi/classic.html)、番組表で選べる見本映像は [samples/](works/hanabi/samples/) にあります。HTML だけをコピーすると見本映像は再生できません。GitHub のファイル表示用 URL は配信用 URL ではありません。
 
+### 物語の場面だけ、背景を変える
+
+通常の鑑賞画面は今の月渡川です。ストーリーモードなど、別の時代を見せたい場面の iframe だけに `background=1970s` を付けてください。高層住宅が並ぶ現代の対岸が、低い屋根の商店街、町工場、銭湯の煙突と暖色の街明かりに替わります。架空の町の演出で、特定の実在都市の復元ではありません。打ち上げる花火や番組は別に選べます。
+
+~~~html
+<iframe src="./works/hanabi/index.html?background=1970s" title="1970年代の月渡川"
+        width="960" height="540" allow="fullscreen" allowfullscreen></iframe>
+~~~
+
+すでに `?minigame=1` などを使っていれば、末尾に `&background=1970s` を足します。指定を外すか `background=modern` にすると現代に戻ります。不明な名前も現代に戻り、選択は他のページに保存されません。[背景を切り替える組み込み例](examples/backgrounds.html) は、一つの iframe で両方を試せます。切り替えると上演は最初からです。
+
+**自分の作品用の街を登録するには：** 手元にコピーしたプレイヤーの `index.html` と `classic.html` の `</head>` の前に、次の設定を追加します（親ページではなく iframe の中です）。`?background=port-town` でこの街を選べます。画像や外部スクリプトの読み込みは不要です。
+
+~~~html
+<script type="application/json" id="hanabi-backgrounds">
+{"port-town":{"layout":"market","streetlight":"teal","seed":42}}
+</script>
+~~~
+
+`layout` は `city`（現代市街）か `market`（低層の商店街）、`streetlight` は `teal`（青緑）か `amber`（暖色）。`seed` は3Dの建物配置を固定する任意の整数（0〜4294967295）で、花火の乱数とは別です。2Dの軽量版では街を簡略化して描きます。この設定は河畔の街並みを着せ替えるためのもので、任意の背景画像の読み込みや、川幅・打ち上げ位置の変更は行いません。
+
 ## 活用例 01：花火を物語とゲームに使う
 
 [月渡川花火大会 Story](https://github.com/raclie/tsukiwatari-hanabi-story) は、ロリポップ！のコンテストに向けて、花火大会の仕組みを借りて作られた別の作品です。物語とミニゲームは Story 側、花火の描画と大会の進行はこちら側が担います。Story は使う版を固定しており、このリポジトリの更新で応募作品が自動的に変わることはありません。

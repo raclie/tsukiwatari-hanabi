@@ -73,6 +73,22 @@
 <canvas id="fw"></canvas>
 <script>
 (() => {
+                                                                                           
+function riverBackground(search, definitions) {
+  const city = { id: 'modern', layout: 'city', streetlight: 'teal' };
+  const id = new URLSearchParams(search).get('background');
+  if (!id || id === 'modern' || !/^[a-z0-9][a-z0-9-]{0,47}$/.test(id)) return city;
+  if (id === '1970s') return { id, layout: 'market', streetlight: 'amber' };
+  try {
+    const profiles = JSON.parse(definitions || '{}');
+    const p = Object.hasOwn(profiles, id) && profiles[id];
+    if (!p || !['city','market'].includes(p.layout) || !['teal','amber'].includes(p.streetlight)) return city;
+    return { id, layout: p.layout, streetlight: p.streetlight,
+      seed: Number.isInteger(p.seed) && p.seed >= 0 && p.seed <= 0xffffffff ? p.seed : undefined };
+  } catch { return city; }
+}
+const riverScene = riverBackground(location.search, document.getElementById('hanabi-backgrounds')?.textContent);
+document.documentElement.dataset.hanabiBackground = riverScene.id;
   const skyCanvas = document.getElementById('sky');
   const fwCanvas  = document.getElementById('fw');
   const skyCtx = skyCanvas.getContext('2d');
@@ -155,7 +171,16 @@
               
     skyCtx.fillStyle = '#000';
     for (const b of cityscape) {
-      skyCtx.fillRect(b.x, WATER_Y - b.h, b.w, b.h);
+      const market = riverScene.layout === 'market';
+      const facade = market ? Math.max(6, b.h * .23) : b.h;
+      skyCtx.fillRect(b.x, WATER_Y - facade, b.w, facade);
+      if (market) {
+        skyCtx.beginPath(); skyCtx.moveTo(b.x - 1, WATER_Y - facade);
+        skyCtx.lineTo(b.x + b.w * .48, WATER_Y - facade - Math.min(9, b.w * .2));
+        skyCtx.lineTo(b.x + b.w + 1, WATER_Y - facade); skyCtx.fill();
+        if (b === cityscape[Math.floor(cityscape.length * .35)])
+          skyCtx.fillRect(b.x + b.w * .7, WATER_Y - facade - 23, 3, 24);
+      }
           
       const wn = Math.floor(b.w / 8);
       const hn = Math.floor(b.h / 10);
@@ -163,7 +188,10 @@
         for (let j = 0; j < hn; j++) {
           if (Math.random() < 0.12) {
             skyCtx.fillStyle = `rgba(255,${200+Math.random()*55|0},${100+Math.random()*100|0},${0.3+Math.random()*0.4})`;
-            skyCtx.fillRect(b.x + 3 + i*8, WATER_Y - b.h + 5 + j*10, 2, 3);
+            if (!market || 5 + j*10 < facade) {
+              if (riverScene.streetlight === 'amber') skyCtx.fillStyle = 'rgba(255,192,112,.5)';
+              skyCtx.fillRect(b.x + 3 + i*8, WATER_Y - facade + 5 + j*10, 2, 3);
+            }
           }
         }
       }
