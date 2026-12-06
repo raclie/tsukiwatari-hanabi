@@ -2,7 +2,7 @@
 
 河原で一発ずつ眺めることも、好きな一幕を選んで自分の番組を組むこともできる、ブラウザー用の花火プレイヤーです。このリポジトリは、別の作品から花火を使いたい人のための公開正本です。
 
-[大会を鑑賞する](https://raclie.com/works/hanabi/) · [組み込み例のコード](examples/embed.html) · [利用条件](#利用条件)
+[大会を鑑賞する](https://raclie.com/works/hanabi/) · [組み込み例のコード](examples/embed.html) · [使った作品を紹介する](https://github.com/raclie/tsukiwatari-hanabi/issues/1) · [改善を提案する](https://github.com/raclie/tsukiwatari-hanabi/issues/new?template=improvement.yml)
 
 ## 手元で一発目を観る
 
@@ -35,4 +35,10 @@ python -m http.server 8000 --bind 127.0.0.1
 
 ## 利用条件
 
-© 2026 RACLIE AI WORKS。コードは参考のため公開しています。無断複製・転載・改変を許可するオープンソースライセンスは設定していません。ご自身の作品に組み込んで配布・公開したい場合は、このリポジトリの [Issues](https://github.com/raclie/tsukiwatari-hanabi/issues) で利用方法をご相談ください。
+このリポジトリの花火プレイヤーを、ご自身の作品に組み込んで公開・配布できます。組み込みに必要なコピーや変更を含め、個別の許可申請は不要です。
+
+**どの作品にこの花火を使っていただいたのか、[GitHubの作品紹介欄](https://github.com/raclie/tsukiwatari-hanabi/issues/1)にひと言コメントを残していただけるとうれしいです。** 作品名だけでも、公開先のリンクだけでも歓迎します。ご紹介は任意で、利用の条件ではありません。
+
+「こんな演出がほしい」「ここが使いにくかった」などのご意見は、[改善要望フォーム](https://github.com/raclie/tsukiwatari-hanabi/issues/new?template=improvement.yml)へどうぞ。
+
+© 2026 RACLIE AI WORKS

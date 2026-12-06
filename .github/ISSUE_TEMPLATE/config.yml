@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: この花火を使った作品を紹介する
+    url: https://github.com/raclie/tsukiwatari-hanabi/issues/1
+    about: 作品名やリンクをコメントで教えていただけるとうれしいです。報告は任意です。

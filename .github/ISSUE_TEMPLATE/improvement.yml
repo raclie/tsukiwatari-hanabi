@@ -1,0 +1,15 @@
+name: 改善要望・使いにくかったこと
+description: 花火の演出、番組表、他の作品への組み込みについて提案する
+body:
+  - type: textarea
+    id: suggestion
+    attributes:
+      label: どこがどう変わるとうれしいですか？
+      placeholder: 例：自分のゲームから、最後に上げる花火だけを指定したい。
+    validations:
+      required: true
+  - type: textarea
+    id: context
+    attributes:
+      label: 使った場面や環境（任意）
+      placeholder: 例：スマートフォンの横画面で、第三景の演目を選んでいたとき。
