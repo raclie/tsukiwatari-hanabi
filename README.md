@@ -1,8 +1,20 @@
-# 月渡川花火大会
+# 月渡川花火大会 | Tsukiwatari River Fireworks Festival
 
-**[今すぐブラウザーで花火大会を観る](https://raclie.com/works/hanabi/)** — ダウンロードは不要です。会場を開き、「おまかせで開演」を選んでください。
+Webサイトやゲームに無料で組み込める、日本の花火素材です。動画やGIFではなく、ブラウザーがその場で花火を描くWebGL2プレイヤーです。川面に映る五幕の大会をそのまま載せることも、自分のページのボタンで菊や柳を一発だけ打ち上げることもできます。
 
-この花火プレイヤーは、[個別の許可なしで自分の作品に組み込み、公開・配布できます](#利用条件)。[組み込み例](examples/embed.html) · [使った作品を紹介する](https://github.com/raclie/tsukiwatari-hanabi/issues/1) · [改善を提案する](https://github.com/raclie/tsukiwatari-hanabi/issues/new?template=improvement.yml)
+A free Japanese fireworks player for websites and games. Embed a five-act riverside festival, or launch a single firework over your own page. [English quick start](#english-quick-start)
+
+**[今すぐブラウザーで花火大会を観る](https://raclie.com/works/hanabi/)** — ダウンロードは不要です。会場を開き、「おまかせで観る」を選んでください。
+
+商用・非商用とも個別の許可申請は不要です。**商用利用にはクレジット表記が必要です。** [利用条件と表記例](#利用条件) · [組み込み例](examples/embed.html) · [使った作品を紹介する](https://github.com/raclie/tsukiwatari-hanabi/issues/1) · [改善を提案する](https://github.com/raclie/tsukiwatari-hanabi/issues/new?template=improvement.yml)
+
+## English quick start
+
+- **Watch:** [Open the live fireworks festival](https://raclie.com/works/hanabi/) and choose **おまかせで観る** (“Watch the show”). To customize one act instead, choose **一幕だけ選ぶ**. The player controls are in Japanese.
+- **Try it locally:** Download or clone this repository. From its root, run `python -m http.server 8000 --bind 127.0.0.1`, then [open the player](http://127.0.0.1:8000/works/hanabi/). No npm install or build step is needed.
+- **Embed the festival:** Host the entire [player folder](works/hanabi/) on your server and use the [iframe example](examples/embed.html). Link to the official demo to share it; do not use the demo URL as your iframe source.
+- **Add a fireworks effect to a game or page:** [Run the interactive recipes locally](http://127.0.0.1:8000/examples/recipes.html) to launch a single shell or a short sequence over your own background. The JavaScript control API requires WebGL2; the standalone festival also has a lightweight 2D version.
+- **Reuse:** Free for commercial and non-commercial use under the [terms of use](LICENSE). For commercial use, credit the player where your audience can see it, for example in your credits, About screen, or on the distribution page: “Fireworks powered by Tsukiwatari River Fireworks Festival (RACLIE AI WORKS).” [Telling us about your project on GitHub](https://github.com/raclie/tsukiwatari-hanabi/issues/1) is optional and does not replace that credit.
 
 ## ダウンロードした配布版を手元で動かす
 
@@ -136,9 +148,11 @@ await show.playProgram([
 
 ## 利用条件
 
-利用条件の全文は [LICENSE](LICENSE) にも収録しています。
+この花火プレイヤーは商用・非商用とも無料で、自作に組み込んで公開・配布できます。組み込みに必要なコピーや変更に個別の許可は要りません。[利用条件の全文（日・英）](LICENSE)
 
-このリポジトリの花火プレイヤーを、ご自身の作品に組み込んで公開・配布できます。組み込みに必要なコピーや変更を含め、個別の許可申請は不要です。
+**商用で使う場合**は、作品のクレジット、About画面、配布ページなど、利用者が見られる場所に、このプレイヤーを使っていることを明記してください。非商用の場合、この表記は任意です。
+
+表記例：花火演出には「月渡川花火大会」（RACLIE AI WORKS）を使用しています。
 
 **どの作品にこの花火を使っていただいたのか、[GitHubの作品紹介欄](https://github.com/raclie/tsukiwatari-hanabi/issues/1)にひと言コメントを残していただけるとうれしいです。** 作品名だけでも、公開先のリンクだけでも歓迎します。ご紹介は任意で、利用の条件ではありません。
 
