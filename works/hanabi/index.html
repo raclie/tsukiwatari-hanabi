@@ -387,6 +387,7 @@
 </style>
 </head>
 <body>
+<noscript><p style="position:fixed;inset:0;margin:0;display:grid;place-content:center;padding:2rem;z-index:2147483647;background:#081522;color:white">月渡川花火大会の上演には、本編・軽量版ともに JavaScript が必要です。有効にして、このページを読み込み直してください。</p></noscript>
 <div id="ui">
   花火大会
   <div id="scene">
@@ -665,8 +666,19 @@
     <div class="accBody"><p id="resetScope">花火の種類や見え方を標準に戻します。音のオン・オフと音量、番組表、図鑑はそのままです。</p>
     <div class="setActions"><button id="sReset" type="button" aria-describedby="resetScope">鑑賞設定を標準に戻す</button></div></div>
   </details>
+  <details class="acc" id="riverHelp"><summary>表示で困ったとき</summary><div class="accBody">
+    <p>黒い画面から戻らないときは、軽量版も試せます。番組表・試演・録画は本編のみです。</p>
+    <p><a id="settingsClassic" style="color:inherit" href="classic.html">軽量版で観る</a> · <a id="riverBug" style="color:inherit" href="https://github.com/raclie/tsukiwatari-hanabi/issues/new?template=bug.yml">不具合を報告する（GitHub）</a></p>
+    <label id="riverBugCopy" hidden>組み込み画面の報告先（コピー用）<input readonly type="url" style="max-width:100%"></label>
+  </div></details>
 </section>
 <p id="waterEffectName" hidden></p>
+<dialog id="riverRecovery" aria-labelledby="riverRecoveryTitle" style="max-width:min(28rem,90vw);color:#f6f1e5;background:#142438;border:1px solid #9dabb9;padding:1.5rem">
+  <h2 id="riverRecoveryTitle">花火の描画が中断されました</h2>
+  <p>もう一度開くと、上演は最初からになります。</p>
+  <button type="button" id="riverRetry">本編を読み込み直す</button>
+  <a id="riverClassic" href="classic.html" style="color:#ffe0a4">軽量版で観る</a>
+</dialog>
 <div id="dbg"></div>
 <div id="startOverlay">
   <p id="ovBrand">月渡川花火大会</p>
@@ -708,7 +720,7 @@ const trialAct=/^[1-5]$/.test(trialQuery.get('try-act')||'')?Number(trialQuery.g
 const crownViewChild=trialAct===5 && trialQuery.get('cue')==='nishikiIssei' && trialQuery.get('screen')==='crown' && parent!==window;
 if(crownViewChild)document.documentElement.dataset.crownView='';
 function trialBar(label){
-  if(trialAct===5 && trialQuery.get('cue')==='grandWide' && trialQuery.get('edges')==='inset' && trialQuery.get('spacing')==='tier' && label===PROGRAM[4].no+'を試演中・無音')label+='・右端を段違いに（縦のみ）';
+  if(label.endsWith('を試演中・無音') && trialAct===5 && trialQuery.get('cue')==='grandWide' && trialQuery.get('edges')==='inset' && trialQuery.get('spacing')==='tier' && label===PROGRAM[4].no+'を試演中・無音')label+='・右端を段違いに（縦のみ）';
   const bar=document.createElement('aside'),state=document.createElement('span'),close=document.createElement('button');
   bar.id='actTrialBar';state.id='actTrialState';state.setAttribute('role','status');state.textContent=label;
   close.type='button';close.textContent='試演を閉じる';close.hidden=window.name==='billPreviewContent'&&parent!==window;
@@ -808,7 +820,13 @@ const gl = glCanvas.getContext('webgl2', {
   antialias: false, alpha: false, depth: false, stencil: false,
   powerPreference: 'high-performance',
 });
-if (!gl) { if(trialAct){document.body.replaceChildren();trialBar('試演の描画を開始できませんでした。');}else location.replace('classic.html'+(riverScene.id==='modern'?'':'?background='+encodeURIComponent(riverScene.id))); return; }
+const classicDestination='classic.html'+(riverScene.id==='modern'?'':'?background='+encodeURIComponent(riverScene.id));
+function cannotStartRenderer(){
+  if(trialAct){document.body.replaceChildren();trialBar('試演の描画を開始できませんでした。');}
+  else location.replace(classicDestination);
+}
+if (!gl) { cannotStartRenderer(); return; }
+let riverRenderLost=false;
 const hasFloat = !!gl.getExtension('EXT_color_buffer_float');
 const FMT = hasFloat ? gl.RGBA16F : gl.RGBA8;
 
@@ -2351,11 +2369,11 @@ void main() {
   o = vec4(disp, 1.0);
 }`;
 
-const starProg = program(STAR_VS, STAR_FS);
-const fadeProg = program(QUAD_VS, FADE_FS);
-const downProg = program(QUAD_VS, DOWN_FS);
-const upProg   = program(QUAD_VS, UP_FS);
-const compProg = program(QUAD_VS, COMP_FS);
+let starProg,fadeProg,downProg,upProg,compProg;
+try {
+  starProg=program(STAR_VS, STAR_FS);fadeProg=program(QUAD_VS, FADE_FS);
+  downProg=program(QUAD_VS, DOWN_FS);upProg=program(QUAD_VS, UP_FS);compProg=program(QUAD_VS, COMP_FS);
+} catch(error) { console.warn('WebGL initialization failed',error);cannotStartRenderer();return; }
                                              
 let worldLight = null;
 if (WORLD_LIGHT) {
@@ -10465,6 +10483,7 @@ const shellKind = (t) => SHELL_KIND[t] || 'sharp';
 let lastKinds = [];
 
 function loop(now) {
+  if(riverRenderLost)return;
                                                   
                                                 
   resize();
@@ -11018,6 +11037,7 @@ async function probeRecAudio() {
 
 let recStartBusy = false;
 async function toggleRec() {
+  if(riverRenderLost && !recRec)return;
   if (recStartBusy) return;
   if (recRec) { if (recRec.state !== 'inactive') recRec.stop(); return; }
   if (typeof MediaRecorder === 'undefined') { toast('このブラウザは録画に未対応です'); return; }
@@ -11038,6 +11058,7 @@ async function toggleRec() {
     dest.stream.getAudioTracks().forEach(t => stream.addTrack(t));
     withAudio = true;
   }
+  if(riverRenderLost)throw new Error('Recording interrupted before start');
   const chunks = [];
   const mime = REC_MIMES.find(m => MediaRecorder.isTypeSupported(m)) || '';
   const ext = mime.startsWith('video/mp4') ? 'mp4' : 'webm';
@@ -11177,6 +11198,7 @@ function toast(msg, duration = 2400) {
 
 document.addEventListener('keydown', (e) => {
   if(trialAct)return;
+  if(riverRenderLost)return;
   if (document.getElementById('programmePanel').open) return;
   if (e.key === 'Escape') {                                   
     const p2 = document.getElementById('setPanel');
@@ -11330,6 +11352,25 @@ if(trialAct){
     }
   }
 }
+const recovery=document.getElementById('riverRecovery');
+document.getElementById('settingsClassic').href=classicDestination;
+if(self!==top){
+  const link=document.getElementById('riverBug'),copy=document.getElementById('riverBugCopy');
+  copy.querySelector('input').value=link.href;copy.hidden=false;link.hidden=true;
+}
+document.getElementById('riverClassic').href=classicDestination;
+document.getElementById('riverRetry').onclick=()=>location.reload();
+recovery.addEventListener('cancel',e=>e.preventDefault());
+glCanvas.addEventListener('webglcontextlost',()=>{
+  if(riverRenderLost)return;
+  riverRenderLost=true;
+  if(audio?.state==='running')audio.suspend().catch(()=>{});
+  if(recRec && recRec.state!=='inactive')recRec.stop();
+  if(trialAct){
+    const state=document.getElementById('actTrialState');
+    if(state)state.textContent='試演の描画が中断されました。番組表に戻ってやり直してください。';
+  }else if(!recovery.open)recovery.showModal();
+});
 requestAnimationFrame(loop);
 })();
 </script>
