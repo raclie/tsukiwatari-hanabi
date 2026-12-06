@@ -9263,8 +9263,9 @@ function setupProgrammeEditor() {
     const copy=billDecisionCopy(rows);
     if(copy){decisionLead.textContent=copy.lead;decisionRest.textContent=copy.rest;}
     decision.hidden=!copy;
-    if(copy)submit.setAttribute('aria-describedby','billDecision');else submit.removeAttribute('aria-describedby');
-    submit.textContent=started?'次の周に予約する':plain?'おまかせで開演':'五幕の番組で開演';
+    if(!S.auto)submit.setAttribute('aria-describedby','programmeNotice');
+    else if(copy)submit.setAttribute('aria-describedby','billDecision');else submit.removeAttribute('aria-describedby');
+    submit.textContent=!S.auto?'自動進行をオンにする':started?'次の周に予約する':plain?'おまかせで開演':'五幕の番組で開演';
   }
                                                                          
   const shortBill = matchMedia('(orientation: landscape) and (max-height: 500px)');
@@ -9374,9 +9375,9 @@ function setupProgrammeEditor() {
       if(resume.shelfOpen)by('programmeShelf').open=true;
       describe();
     }
-    submit.disabled=!S.auto;
+    by('normalProgramme').disabled=!S.auto;
     by('normalProgramme').textContent=started?'通常の大会を次の周に予約':'通常の大会を開演';
-    notice.textContent=!S.auto?'編成した番組を観るには、設定で「番組の自動進行」をオンにしてください。':
+    notice.textContent=!S.auto?(started?'オンにすると、上演中の番組も自動で進みます。次の周の予約は、「次の周に予約する」を押すと確定します。':'選んだ番組を開演するには、自動進行をオンにしてください。'):
       started?'選んだだけでは予約は変わりません。「次の周に予約する」で確定します。':'保存した番組も、ここから選んだ時だけ使います。';
     if(!started&&S.auto)notice.textContent='';
     if(resume&&!resume.browsing&&S.auto)notice.textContent=started?'下書きの続きです。予約は変わっていません。':'下書きの続きです。';
@@ -9400,7 +9401,14 @@ function setupProgrammeEditor() {
     if(wasStarted){const copy=rows&&billDecisionCopy(rows);toast(copy?'次の周に予約：'+copy.lead:rows?'次の開幕から、編成した番組で上演します':'次の開幕から、通常の大会に戻ります');return;}
     beginShow();
   };
-  by('programmeForm').addEventListener('submit',e=>{e.preventDefault();if(S.auto)finish(read());});
+  by('programmeForm').addEventListener('submit',e=>{
+    e.preventDefault();
+    if(S.auto){finish(read());return;}
+    const auto=by('sAuto');auto.checked=true;auto.dispatchEvent(new Event('change',{bubbles:true}));
+    by('normalProgramme').disabled=false;refreshOverview();
+    notice.textContent=started?'自動進行をオンにしました。次の周の予約はまだ変更していません。':'自動進行をオンにしました。まだ開演していません。';
+    submit.focus({preventScroll:true});
+  });
   by('normalProgramme').addEventListener('click',()=>finish(null));
 }
 

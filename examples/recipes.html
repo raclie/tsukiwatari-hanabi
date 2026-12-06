@@ -13,28 +13,45 @@ pre{padding:1em;overflow:auto;color:#e8f3f2;background:#152d37;border-radius:.5r
 <h2>持ち帰るには</h2><p>配布版の <code>works/hanabi/</code> と <code>examples/hanabi-player.js</code> を同じ構成でコピーします。次の例は配布フォルダーの直下に置くHTML用です。HTTPサーバーから開いてください。</p>
 <pre><code>&lt;div id="sky" style="height:300px;background:#294858"&gt;&lt;/div&gt;
 &lt;button id="fire" disabled&gt;花火を上げる&lt;/button&gt;
+&lt;p id="message" role="status"&gt;&lt;/p&gt;
 &lt;script type="module"&gt;
-import {mountHanabi} from './examples/hanabi-player.js';
-const show = mountHanabi(document.querySelector('#sky'));
-const fire = document.querySelector('#fire');
-try {
-  await show.ready;
-  fire.disabled = false;
-  fire.onclick = () =&gt; show.launch({type:'peony', go:5}).catch(console.warn);
-} catch { fire.textContent = '花火を表示できません'; }
+const message = document.querySelector('#message');
+if (location.protocol === 'file:') {
+  message.textContent = 'このHTMLはローカルサーバーから開いてください。';
+} else {
+  let step = 'examples/hanabi-player.js の配置を確認してください。';
+  try {
+    const {mountHanabi} = await import('./examples/hanabi-player.js');
+    step = 'プレイヤーを開始できません。下のリンクで本体を確認してください。';
+    const show = mountHanabi(document.querySelector('#sky'));
+    await show.ready;
+    const fire = document.querySelector('#fire');
+    fire.disabled = false;
+    fire.onclick = () =&gt; show.launch({type:'peony', go:5})
+      .catch(() =&gt; { message.textContent = '少し待ってから、もう一度お試しください。'; });
+  } catch { message.textContent = step; }
+}
 &lt;/script&gt;
 &lt;a href="./works/hanabi/index.html"&gt;プレイヤーだけを開く&lt;/a&gt;</code></pre>
 <p><a href="embed.html">操作もおまかせの五幕を貼る</a> · <a href="backgrounds.html">川の背景を選ぶ</a> · <a href="../works/hanabi/classic.html">軽量版を観る</a></p>
 <script type="module">
-import {mountHanabi} from './hanabi-player.js';
-const status=document.querySelector('#status'),show=mountHanabi(document.querySelector('#layer'));
+const status=document.querySelector('#status');
 const shots=[{at:0,type:'peony',go:5,x:.28},{at:2,type:'ring',go:6,x:.7},{at:4,type:'kamuro',go:8,x:.5}];
 function bind(id,fn,ok){const b=document.querySelector(id);b.disabled=false;b.onclick=async()=>{
   try{await fn();status.textContent=ok;}catch(e){status.textContent=e.message==='busy'?'打ち上げ待ちです。少し待つか、残りを止めてください。':'花火に接続できません。ページを読み直してください。';}
 };}
-try{await show.ready;status.textContent='準備できました。ボタンで打ち上げます。';
+async function prepare(){
+  if(location.protocol==='file:'){
+    status.textContent='このHTMLは直接開けません。配布フォルダーでローカルサーバーを起動し、HTTPでこのレシピを開いてください。';return;
+  }
+  let mountHanabi;
+  try{({mountHanabi}=await import('./hanabi-player.js'));}
+  catch{status.textContent='花火の操作用JSを読み込めません。examples/hanabi-player.js が recipes.html と同じフォルダーにあるか確認してください。';return;}
+  try{const show=mountHanabi(document.querySelector('#layer'));await show.ready;status.textContent='準備できました。ボタンで打ち上げます。';
   bind('#single',()=>show.launch({type:'chrysanthemum',go:6}),'菊を一発受け付けました。');
   bind('#three',()=>show.playProgram(shots),'牡丹、輪、冠菊の順に打ち上げます。');
   bind('#stop',()=>show.stop(),'予約を取り消しました。打ち上げ済みの花は自然に消えます。');
-}catch{status.textContent='この環境では組み込み花火を開始できません。下の軽量版をお試しください。';}
+  }catch{status.textContent='組み込み花火を開始できません。works/hanabi/ の配置を確認するか、軽量版をお試しください。';}
+}
+prepare();
 </script></main></body></html>
