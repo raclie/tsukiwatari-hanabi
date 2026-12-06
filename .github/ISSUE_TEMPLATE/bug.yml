@@ -1,0 +1,21 @@
+name: 動かない・表示がおかしい
+description: 起きたことと、同じ状態にする手順を知らせる
+body:
+  - type: textarea
+    id: steps
+    attributes:
+      label: どの画面で、何をしましたか？
+      placeholder: 例：第三景を選び、試演を押しました。
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: 期待した動きと、実際に起きたこと
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: 端末・ブラウザー・取り込んだ公開版（分かる範囲で）
+      description: 個人情報や非公開のURLは書かないでください。
