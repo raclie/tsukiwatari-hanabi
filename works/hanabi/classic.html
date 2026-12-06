@@ -30,6 +30,8 @@
     text-shadow: 0 0 8px rgba(0,0,0,0.8);
   }
   #ui small { opacity: 0.6; font-size: 11px; }
+  #ui button { pointer-events:auto; min-height:44px; margin:.3rem .3rem 0 0; padding:.3rem .65rem; border:1px solid #b8c7d3; border-radius:.4rem; background:#122332; color:white; font:inherit; }
+  #ui:focus-within,#ui:hover { opacity:1; }
   #startOverlay {
     position: absolute;
     inset: 0;
@@ -62,8 +64,11 @@
 </head>
 <body>
 <div id="ui">
-  花火大会<br>
-  <small>クリックで打ち上げ / Sでサウンド切替 / Fで全画面</small>
+  月渡川花火大会・軽量版<br>
+  <small>タップで打ち上げ / Sで音 / Fで全画面</small><br>
+  <button id="classicSound" type="button" aria-pressed="true">音：オン</button>
+  <button id="classicFull" type="button" hidden>全画面</button>
+  <span id="classicStatus" role="status"></span>
 </div>
 <div id="startOverlay">
   <h1>花 火</h1>
@@ -100,7 +105,14 @@ document.documentElement.dataset.hanabiBackground = riverScene.id;
   let cityscape = [];
   let shake = 0;
 
+  function sceneRandom(salt) {
+    let state=((riverScene.seed ?? 314159) ^ salt)>>>0;
+    return ()=>((state=(Math.imul(1664525,state)+1013904223)>>>0)/4294967296);
+  }
   function resize() {
+    const nextDPR=Math.min(window.devicePixelRatio || 1,2);
+    if(W===window.innerWidth && H===window.innerHeight && DPR===nextDPR)return;
+    DPR=nextDPR;
     W = window.innerWidth;
     H = window.innerHeight;
     [skyCanvas, fwCanvas].forEach(c => {
@@ -117,24 +129,25 @@ document.documentElement.dataset.hanabiBackground = riverScene.id;
   function buildStaticScene() {
          
     stars = [];
+    const starRandom=sceneRandom(1), townRandom=sceneRandom(2);
     const n = Math.floor(W * H / 6000);
     for (let i = 0; i < n; i++) {
       stars.push({
-        x: Math.random() * W,
-        y: Math.random() * WATER_Y,
-        r: Math.random() * 1.2 + 0.2,
-        a: Math.random() * 0.7 + 0.3,
-        tw: Math.random() * Math.PI * 2,
+        x: starRandom() * W,
+        y: starRandom() * WATER_Y,
+        r: starRandom() * 1.2 + 0.2,
+        a: starRandom() * 0.7 + 0.3,
+        tw: starRandom() * Math.PI * 2,
       });
     }
              
     cityscape = [];
     let x = 0;
     while (x < W) {
-      const w = 20 + Math.random() * 60;
-      const h = 20 + Math.random() * 90;
+      const w = 20 + townRandom() * 60;
+      const h = 20 + townRandom() * 90;
       cityscape.push({ x, w, h });
-      x += w + Math.random() * 4;
+      x += w + townRandom() * 4;
     }
     drawSky();
   }
@@ -170,6 +183,7 @@ document.documentElement.dataset.hanabiBackground = riverScene.id;
 
               
     skyCtx.fillStyle = '#000';
+    const windowRandom=sceneRandom(3);
     for (const b of cityscape) {
       const market = riverScene.layout === 'market';
       const facade = market ? Math.max(6, b.h * .23) : b.h;
@@ -186,8 +200,8 @@ document.documentElement.dataset.hanabiBackground = riverScene.id;
       const hn = Math.floor(b.h / 10);
       for (let i = 0; i < wn; i++) {
         for (let j = 0; j < hn; j++) {
-          if (Math.random() < 0.12) {
-            skyCtx.fillStyle = `rgba(255,${200+Math.random()*55|0},${100+Math.random()*100|0},${0.3+Math.random()*0.4})`;
+          if (windowRandom() < 0.12) {
+            skyCtx.fillStyle = `rgba(255,${200+windowRandom()*55|0},${100+windowRandom()*100|0},${0.3+windowRandom()*0.4})`;
             if (!market || 5 + j*10 < facade) {
               if (riverScene.streetlight === 'amber') skyCtx.fillStyle = 'rgba(255,192,112,.5)';
               skyCtx.fillRect(b.x + 3 + i*8, WATER_Y - facade + 5 + j*10, 2, 3);
@@ -729,9 +743,24 @@ document.documentElement.dataset.hanabiBackground = riverScene.id;
 
                                 
   window.addEventListener('resize', resize);
+  const soundButton=document.getElementById('classicSound'),fullButton=document.getElementById('classicFull'),notice=document.getElementById('classicStatus');
+  function toggleSound(){
+    soundOn=!soundOn; soundButton.textContent='音：'+(soundOn?'オン':'オフ');
+    soundButton.setAttribute('aria-pressed',String(soundOn));
+    if(masterGain)masterGain.gain.value=soundOn ? 0.6 : 0;
+  }
+  async function toggleFull(){
+    if(fullButton.hidden)return;
+    try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen();}
+    catch{notice.textContent='この画面では全画面表示に切り替えられません。';}
+  }
+  fullButton.hidden=!(document.fullscreenEnabled && document.documentElement.requestFullscreen);
+  document.addEventListener('fullscreenchange',()=>{fullButton.textContent=document.fullscreenElement?'全画面を終了':'全画面';});
+  soundButton.addEventListener('click',toggleSound);fullButton.addEventListener('click',toggleFull);
   document.addEventListener('click', (e) => {
-    if (!audio) initAudio();
-    if (audio.state === 'suspended') audio.resume();
+    if(e.target.closest('#ui'))return;
+    if(soundOn && !audio && (window.AudioContext || window.webkitAudioContext)) {try{initAudio();}catch{audio=null;}}
+    if (soundOn && audio?.state === 'suspended') audio.resume().catch(()=>{});
     if (e.target.id === 'startOverlay' || e.target.closest('#startOverlay')) {
       document.getElementById('startOverlay').classList.add('hidden');
                    
@@ -746,11 +775,10 @@ document.documentElement.dataset.hanabiBackground = riverScene.id;
   });
   document.addEventListener('keydown', (e) => {
     if (e.key === 's' || e.key === 'S') {
-      soundOn = !soundOn;
+      if(!e.repeat)toggleSound();
     }
     if (e.key === 'f' || e.key === 'F') {
-      if (!document.fullscreenElement) document.documentElement.requestFullscreen();
-      else document.exitFullscreen();
+      if(!e.repeat)toggleFull();
     }
   });
 
