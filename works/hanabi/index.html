@@ -5700,9 +5700,32 @@ function boomAt(x, y, size, type, d, sakiware) {
     sub: prof.sub * 0.85, dur: prof.dur * 0.86,
   });
   after(ap.delay, () => {
-    playBoom(size, ap, prof);
+                                                                                            
+    const voice = type === 'senrin' ? { ...prof, sub: prof.sub * 0.62, body: prof.body * 0.72,
+      crackle: prof.crackle * 0.40, dur: prof.dur * 0.80 } : prof;
+    playBoom(size, ap, voice);
     const impact=()=>{if(S.shakeOn)shake=Math.min(shake+3.2*Math.min(ap.att,1)*Math.min(prof.sub,1.2),7)};
     if(ap.bridgeBeat)after(ap.bridgeBeat,impact);else impact();
+  });
+}
+
+                                                                                            
+function senrinBloomAt(x, y, distance, index, depth) {
+  if (!S.soundOn || !audio || S.boomVol <= 0) return;
+  const ap = audioParams(x, y, distance);
+  after(ap.delay, () => {
+    if (!S.soundOn || !audio || S.boomVol <= 0) return;
+    const t = audio.currentTime, dur = 0.058 + (index % 3) * 0.007;
+    const src = audio.createBufferSource(), band = audio.createBiquadFilter(), gain = audio.createGain();
+    src.buffer = whitePool;
+    band.type = 'bandpass';
+    band.frequency.value = (1150 + depth * 200 + (index % 3) * 84) * ap.muffle;
+    band.Q.value = 0.8;
+    gain.gain.setValueAtTime(0, t);
+    gain.gain.linearRampToValueAtTime(0.32 * ap.att * S.boomVol, t + 0.004);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    src.connect(band); band.connect(gain); route(gain, ap, 0.20, 0.05);
+    src.start(t, (index * 0.19) % 2); src.stop(t + dur);
   });
 }
 
@@ -6363,7 +6386,8 @@ function explode(x, y, rk) {
     case 'hosoYanagi': hosoYanagi(x, y, main, sub, size); break;
     case 'shiniri': coreKiku(x, y, palette, size, 1); break;
     case 'yaeshin': coreKiku(x, y, palette, size, 2); break;
-    case 'senrin': senrin(x, y, palette, size, rk.meta && rk.meta.go); break;
+    case 'senrin': senrin(x, y, palette, size, rk.meta && rk.meta.go,
+      (bx, by, i, z) => senrinBloomAt(bx, by, rk.meta?.dist, i, z)); break;
     case 'mangekyo': mangekyo(x, y, palette, size, clusterGravity); break;
     case 'saturn': saturn(x, y, palette, size); break;
     case 'kobana': kobana(x, y, palette, size); break;
@@ -7091,7 +7115,7 @@ function senrinCarrierAt(x, y, depth, radius, a, zc, t, driftX = 0, driftY = 0, 
     gravityPx: gravity * scale,
   };
 }
-function senrin(x, y, palette, size, go) {
+function senrin(x, y, palette, size, go, onBloom) {
                                                                                    
                                                                
                                      
@@ -7156,6 +7180,10 @@ function senrin(x, y, palette, size, go) {
       const carrier = SENRIN_FLIGHT ? senrinCarrierAt(x, y, carrierDepth, radius, a, zc, simTime - burstTime, driftX, driftY, carrierGravityScale) : null;
       if (carrier && SENRIN_GRAVITY) carrier.gscale = carrier.gravityPx / G_S;
       miniKiku(carrier ? carrier.x : px, carrier ? carrier.y : py, p[0], p[1], koSize * rand(0.88, 1.12) * (1 + zc * 0.10), rand(1.55, 1.95), SENRIN_HEADS ? 16384 : 0, carrier, SENRIN_CHILD_WAKE);
+                                                                                         
+      const localIndex = late ? i - lateFrom : i, count = late ? clusters - lateFrom : lateFrom;
+      if (onBloom && localIndex % Math.ceil(count / (late ? 3 : 4)) === 0)
+        onBloom(carrier ? carrier.x : px, carrier ? carrier.y : py, i, zc);
     });
   }
   for (let i = 0; i < 24; i++) {
@@ -7988,6 +8016,7 @@ function showCard(meta, x) {
     toraNoO: 6000, strobe: 6000, senrin: SENRIN_FLIGHT ? 8500 : 5500 };
   const durMs = LONG_TYPES[meta.type] || (meta.go >= 8 ? 6500 : 2600 + meta.go * 350);
   const zone = Math.min(2, Math.max(0, x / W * 3 | 0));
+  if (zone === 1 && heldCurtainCard) return;                                                      
                                       
                                   
   const shortName = meta.short || meta.name;
@@ -8278,6 +8307,25 @@ let paused = false, photoReq = false;
 let audioTap = null;
 let recRec = null, recCanvas = null, recCtx = null;
 const capCards = [null, null, null];                                
+let heldCurtainCard = null;
+function releaseCurtainCard() {
+  if (!heldCurtainCard) return;
+  uiEls.cards[1].el.classList.remove('show');
+  capCards[1] = null;
+  heldCurtainCard = null;
+}
+function holdCurtainCard(duration) {
+  const end = simTime + duration;
+  if (heldCurtainCard && heldCurtainCard.end >= end) return;
+  const entry = { name: 'ナイアガラ', full: '', spec: '仕掛花火', until: Infinity, end };
+  heldCurtainCard = capCards[1] = entry;
+  const c = uiEls.cards[1];
+  clearTimeout(c.tid);
+  c.name.textContent = entry.name; c.full.textContent = ''; c.spec.textContent = entry.spec;
+  c.el.classList.toggle('show', S.showCards);
+                                                                                       
+  after(duration, () => { if (heldCurtainCard === entry) releaseCurtainCard(); });
+}
 let started = false;                           
 
 function pickGo(range) {
@@ -8541,6 +8589,7 @@ function setupSettingsUI() {
   function syncAudienceHints() {
     $('ovNote').textContent = S.soundOn && S.volume > 0 ? '♪ 音が出ます — ヘッドフォン推奨' : '消音で開演します';
     if (!S.showCards) { $('waterEffectName').hidden = true; for (const el of document.querySelectorAll('#cards .show')) el.classList.remove('show'); }
+    else if (heldCurtainCard) uiEls.cards[1].el.classList.add('show');
   }
   function syncUI() {
     syncAudienceHints();
@@ -9458,6 +9507,7 @@ function startShow() {
   events.length = 0; rockets.length = 0; movers.length = 0; smokes.length = 0;
   niagaraRows.clear();
   curtainRigs.clear();
+  releaseCurtainCard();
   curtainUploadCount = 0;
   recentBursts.length = 0;
   camFocus.until = -1; camZoomLeft = 3;
@@ -10084,7 +10134,7 @@ function showWaterEffect(text) {
   waterNameTimer = setTimeout(() => { label.hidden = true; }, 3500);
 }
 function spawnNiagara(x1, x2, y, dur = 10, density = 1) {
-  showWaterEffect('ナイアガラ');
+  holdCurtainCard(dur + 1.1);
                                 
                                
   const mainRow = barges.filter(b => b.dist === WORLD.barge);                          
