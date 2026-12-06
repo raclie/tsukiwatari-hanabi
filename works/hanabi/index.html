@@ -298,6 +298,8 @@
   }
   #ovBrand { font-size: 13px !important; letter-spacing: 0.55em !important; margin-bottom: 20px !important; }
   #ovSub { font-size: 13px !important; }
+  #setPanel [hidden] { display: none !important; }
+  #waterEffectName { position: fixed; z-index: 5; left: 50%; top: 22%; transform: translateX(-50%); margin: 0; padding: .36em 1em; border-radius: 2em; color: #fff2d0; background: rgba(13,19,29,.76); font: 14px/1.5 serif; letter-spacing:.12em; pointer-events:none; }
   #ovStart { margin-top: 34px !important; }
   #ovNote { position: absolute; bottom: 30px; font-size: 11px !important; }
                                 
@@ -660,10 +662,11 @@
   </details>
   <details id="allSettingsReset" class="acc">
     <summary>鑑賞設定のリセット</summary>
-    <div class="accBody"><p id="resetScope">花火の種類・見え方・音などを標準に戻します。サウンドはオンになります。番組表と図鑑は残ります。</p>
+    <div class="accBody"><p id="resetScope">花火の種類や見え方を標準に戻します。音のオン・オフと音量、番組表、図鑑はそのままです。</p>
     <div class="setActions"><button id="sReset" type="button" aria-describedby="resetScope">鑑賞設定を標準に戻す</button></div></div>
   </details>
 </section>
+<p id="waterEffectName" hidden></p>
 <div id="dbg"></div>
 <div id="startOverlay">
   <p id="ovBrand">月渡川花火大会</p>
@@ -3069,7 +3072,7 @@ function randomMoonState() {
   if (mode === 'age') {
                                                      
     const phase = Math.min(Math.max(S.moonAge, 0), 29) / 29.53;
-    illum = (1 - Math.cos(phase * TAU)) / 2;
+    illum = S.moonAge === 15 ? 1 : (1 - Math.cos(phase * TAU)) / 2;
     if (illum < 0.06) return { visible: false };                
     side = phase < 0.5 ? 1 : -1;
   }
@@ -3093,7 +3096,7 @@ function drawMoon() {
   const r = clampN(Math.min(W, H) * 0.036 * moonState.radiusMul, 16, 30);
   const mx = clampN(W * moonState.xRatio, r + 20, W - r - 20);
   const my = clampN(H * moonState.yRatio, r + 20, Math.max(r + 20, WATER_Y - r - 60));
-  const illum = clampN(moonState.illum, 0.2, 1.0);
+  const illum = clampN(moonState.illum, 0, 1);
   moonState.uvx = mx / W;                        
 
                      
@@ -3115,10 +3118,11 @@ function drawMoon() {
   skyCtx.beginPath(); skyCtx.arc(0, 0, r, 0, TAU); skyCtx.fill();
 
                  
-  const bend = clampN(1 - 2 * illum, -0.96, 0.96);
+  const bend = 1 - 2 * illum;
   skyCtx.beginPath();
   skyCtx.arc(0, 0, r, -Math.PI / 2, Math.PI / 2, false);
-  skyCtx.bezierCurveTo(bend * r, r, bend * r, -r, 0, -r);
+  if (Math.abs(bend) < 1e-8) skyCtx.lineTo(0, -r);
+  else skyCtx.ellipse(0, 0, Math.abs(bend) * r, r, 0, Math.PI / 2, -Math.PI / 2, bend > 0);
   skyCtx.closePath();
   skyCtx.clip();
 
@@ -5304,7 +5308,7 @@ const TYPE_DEFS = [
 const S_KEY = 'hanabi-webgl-settings-v1';
 const S_DEFAULT = {
   auto: true, shuffle: false,
-  showCards: true, showTitles: true, shakeOn: true, cameraOn: true,
+  showCards: true, showTitles: true, shakeOn: true, cameraOn: false,
   showProgrammeInfo: true,
   persp: 0.57,                                             
   enabledPatterns: null,                                      
@@ -5317,10 +5321,12 @@ const S_DEFAULT = {
   capBrand: true,                             
 };
 const S = JSON.parse(JSON.stringify(S_DEFAULT));
+let hasSavedSettings = false;
 function loadS() {
   try {
     const sv = JSON.parse(localStorage.getItem(S_KEY) || 'null');
     if (!sv || typeof sv !== 'object') return;
+    hasSavedSettings = true;
     for (const k of ['auto', 'shuffle', 'showCards', 'showTitles', 'shakeOn', 'cameraOn', 'soundOn']) {
       if (typeof sv[k] === 'boolean') S[k] = sv[k];
     }
@@ -8476,7 +8482,12 @@ function setupSettingsUI() {
   });
   const syncTypeCount=()=>{const n=grid.querySelectorAll('input:checked').length;
     $('typeSelectionCount').textContent=TYPE_DEFS.length+'種類中 '+n+'種類がオン';};
+  function syncAudienceHints() {
+    $('ovNote').textContent = S.soundOn && S.volume > 0 ? '♪ 音が出ます — ヘッドフォン推奨' : '消音で開演します';
+    if (!S.showCards) { $('waterEffectName').hidden = true; for (const el of document.querySelectorAll('#cards .show')) el.classList.remove('show'); }
+  }
   function syncUI() {
+    syncAudienceHints();
     syncProgrammeInfo();
     for (const [id, key] of checks) $(id).checked = S[key];
     for (const [id, key, out] of ranges) {
@@ -8513,7 +8524,12 @@ function setupSettingsUI() {
   const cBody = cwrap.querySelector('.accBody');
   const cHint = document.createElement('div');
   cHint.style.cssText = 'font-size:11px;opacity:.65;margin-bottom:6px;line-height:1.7;';
-  cHint.textContent = '右下のボタン — 写: 写真 / 録: 動画。キー P・V でも操作できます';
+  cHint.textContent = '画面のボタンで撮影できます。キーボードでは P で写真、V で録画・停止。';
+  const captureActions = document.createElement('div');
+  captureActions.className = 'setActions';
+  captureActions.innerHTML = '<button type="button" id="capPhoto">写真を保存</button><button type="button" id="capRec" aria-pressed="false">録画を開始</button>';
+  captureActions.querySelector('#capPhoto').onclick = () => { photoReq = true; };
+  captureActions.querySelector('#capRec').onclick = () => toggleRec();
   const clabel = document.createElement('label');
   clabel.className = 'row';
   const ccb = document.createElement('input');
@@ -8521,7 +8537,7 @@ function setupSettingsUI() {
   ccb.checked = S.capBrand;
   ccb.addEventListener('change', () => { S.capBrand = ccb.checked; saveS(); });
   clabel.append(ccb, document.createTextNode(' 玉名と大会名を焼き込む'));
-  cBody.append(cHint, clabel);
+  cBody.append(cHint, captureActions, clabel);
   panel.appendChild(cwrap);
 
                                 
@@ -8631,6 +8647,7 @@ function setupSettingsUI() {
   for (const [id, key] of checks) {
     $(id).addEventListener('change', (e) => {
       S[key] = e.target.checked;
+      syncAudienceHints();
       applyAudioSettings();
       saveS();
     });
@@ -8638,6 +8655,7 @@ function setupSettingsUI() {
   for (const [id, key, out] of ranges) {
     $(id).addEventListener('input', (e) => {
       S[key] = Number(e.target.value) / 100;
+      syncAudienceHints();
       $(out).textContent = e.target.value + '%';
       applyAudioSettings();
       saveS();
@@ -8668,8 +8686,9 @@ function setupSettingsUI() {
     syncUI();
   });
   $('sReset').addEventListener('click', () => {
-    const moonChanged=S.moonMode!==S_DEFAULT.moonMode;
-    Object.assign(S, JSON.parse(JSON.stringify(S_DEFAULT)));
+    const moonChanged=S.moonMode!==S_DEFAULT.moonMode||S.moonAge!==S_DEFAULT.moonAge;
+    const {soundOn,volume}=S;
+    Object.assign(S, JSON.parse(JSON.stringify(S_DEFAULT)),{soundOn,volume});
     S.cameraOn=false;
     if(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)S.shakeOn=false;
     ccb.checked=S.capBrand;
@@ -8810,11 +8829,11 @@ function setupProgrammeEditor() {
     if(i===2){const a=billSample('未出を優先すると何が開く？（第三景の録画）');a.dataset.preview='samples/third-unseen.html';box.append(a);}
     const hint=el('p');hint.id='act-hint-'+i;show.setAttribute('aria-describedby',hint.id);box.append(hint);
     const bill=el('aside');bill.id='act-bill-'+i;const list=el('p');list.id='act-bill-list-'+i;bill.append(el('strong','この景の単発の品書き'),list,el('small','見せ場の合間に上がる玉の候補です。選んだ見せ場の組み合わせは変わりません。'));box.append(bill);
-    const trial=billSample('この景だけ試演');trial.id='act-trial-'+i;trial.className='try-act';
+    const trial=billSample('無音で試演');trial.id='act-trial-'+i;trial.className='try-act';
     const shot=setupBillShot(bill,i),finder=i===2?setupSmallShopFinder(bill,shop):null;
     const updateBillShot=(sc,plan)=>{shot(sc,plan);if(finder)finder(sc,plan,show.selectedOptions[0].disabled)};
     const trialInfo=el('p','選んだ見せ場と煙火店で、ひと幕だけ無音で上演します。未出の玉は試演の中で数えます。番組と図鑑には保存しません。');trialInfo.id='trial-info-'+i;trial.setAttribute('aria-describedby',trialInfo.id);box.append(trial,trialInfo);
-    if(i===3){trial.textContent='この第四景を試演（無音）';pair.after(trial,trialInfo);}
+    if(i===3)pair.after(trial,trialInfo);
     const sample=el('section'), variant=el('select'), label=el('label','左右対称打ちの見本'), trigger=el('button'), player=el('div'), status=el('span');
     sample.hidden=true;variant.id='mirror-variant-'+i;label.htmlFor=variant.id;
     variant.add(new Option('左右の連打と中央の尺玉','full'));variant.add(new Option('中央の尺玉だけ','center'));
@@ -8965,6 +8984,7 @@ function setupProgrammeEditor() {
   const matchingPreset=rows=>Object.keys(PLAN_PRESETS).find(k=>JSON.stringify(presetRows(k))===JSON.stringify(rows))||'';
   const presetRows=k=>PLAN_PRESETS[k].map(([id,shop,unseen,staging])=>({id,shop,unseen:!!unseen,...staging}));
   const syncPresetGuide=()=>{by('blossomGuide').hidden=preset.value!=='blossom';};
+  let shelfRecall;                                                                   
                                                                                      
   {
     const shelf=el('details'),summary=el('summary','自分の番組を二つまで保存'),slot=el('select'),label=el('label','保存先 '),info=el('p'),status=el('p');
@@ -9046,16 +9066,22 @@ function setupProgrammeEditor() {
     slot.addEventListener('change',()=>{status.textContent='';refresh();});
     shelf.addEventListener('toggle',()=>{if(shelf.open)refresh();});
     window.addEventListener('storage',e=>{if(!dialog.open||!shelf.open)return;if(e.key===null||e.key===key())refresh();else if(e.key===key('a')||e.key===key('b'))showComparison();});
-    dialog.addEventListener('close',()=>{forget();shelf.open=false;status.textContent='';});
+    shelfRecall={pending:()=>previous!==null,clear:forget};
+    dialog.addEventListener('close',()=>{shelf.open=false;status.textContent='';});
     const slotName=()=>slot.selectedOptions[0].text;
     save.addEventListener('click',()=>{try{const old=fetchSlot(),now=draft();
       if(old&&JSON.stringify(old)!==JSON.stringify(now)&&!window.confirm(slotName()+'の保存内容を、いまの編成で置き換えますか？'))return;
       localStorage.setItem(key(),JSON.stringify(now));refresh();status.textContent=slotName()+'に保存しました。';}
       catch{status.textContent='保存できませんでした。編集中の番組はそのままです。';}});
     load.addEventListener('click',()=>{try{const plan=fetchSlot();if(!plan){refresh();return;}
-      previous=draft();applyDraft(plan);undo.hidden=false;status.textContent=slotName()+'を番組表に呼び出しました。上演の設定はまだ変わりません。';}
+      const current=draft();
+      if(JSON.stringify(current)===JSON.stringify(plan)){status.textContent=slotName()+'と同じ編成です。';return;}
+                                                                                             
+      previous={plan:current,base:billBase};applyDraft(plan);
+      undo.textContent=slotName()+'の呼び出しを取り消す';undo.hidden=false;status.textContent=slotName()+'を番組表に呼び出しました。上演の設定はまだ変わりません。';}
       catch{refresh();status.textContent='呼び出せませんでした。';}});
-    undo.addEventListener('click',()=>{if(previous){applyDraft(previous);forget();status.textContent='呼び出す前の編成に戻しました。';load.focus();}});
+    undo.addEventListener('click',()=>{if(previous){applyDraft(previous.plan);billBase=previous.base;refreshOverview();
+      forget();status.textContent='呼び出す前の編成に戻しました。';(load.disabled?slot:load).focus();}});
     dialog.addEventListener('change',e=>{if(!shelf.contains(e.target))forget();});
   }
                          
@@ -9159,7 +9185,7 @@ function setupProgrammeEditor() {
     const undo=el('button','この幕の変更を取り消す');undo.className='bill-undo';undo.type='button';undo.hidden=true;
     undo.addEventListener('click',()=>{writeRow(f,billBase[i]);f.show.dispatchEvent(new Event('change',{bubbles:true}));
       const selected=Array.from(quick.children).find(b=>b.getAttribute('aria-pressed')==='true');(selected||heading).focus();});
-    actions.append(trial,undo);box.append(quick,actions,extra);trial.setAttribute('aria-label',PROGRAM[i].no+'だけ試演（無音）');
+    actions.append(trial,undo);box.append(quick,actions,extra);trial.setAttribute('aria-label',PROGRAM[i].no+'を無音で試演');
     extra.addEventListener('toggle',()=>{if(!extra.open&&extra.querySelector('video,audio'))dialog.dispatchEvent(new Event('sampleopening'));});
     const chapter=el('strong',PROGRAM[i].name);chapter.className='bill-chapter';chapter.hidden=true;f.title.before(chapter);
     const note=el('small',['小ぶりな花が次々と開く','色の違う花を見比べる','金色の尾がゆっくり垂れる','ひときわ大きな花を一発ずつ','間を詰めて重なる花'][i]);note.className='bill-note';f.title.after(note);
@@ -9181,6 +9207,26 @@ function setupProgrammeEditor() {
     if(copy)submit.setAttribute('aria-describedby','billDecision');else submit.removeAttribute('aria-describedby');
     submit.textContent=started?'次の周に予約する':plain?'おまかせで開演':'五幕の番組で開演';
   }
+                                                                         
+  const shortBill = matchMedia('(orientation: landscape) and (max-height: 500px)');
+  function revealBillCue(cue) {
+    if (!shortBill.matches || !dialog.open || preview.open ||
+        !cue?.matches('.bill-quick button') || !cue.closest('.bill-scene[open]')) return;
+    const form = cue.form, rect = cue.getBoundingClientRect();
+    const top = form.querySelector('header').getBoundingClientRect().bottom + 8;
+    const bottom = form.querySelector('footer').getBoundingClientRect().top - 8;
+    if (bottom <= top) return;
+    if (rect.top < top || rect.height > bottom - top) dialog.scrollTop += rect.top - top;
+    else if (rect.bottom > bottom) dialog.scrollTop += rect.bottom - bottom;
+  }
+  shortBill.addEventListener('change', e => {
+    if (!e.matches || !dialog.open) return;
+    requestAnimationFrame(() => revealBillCue(document.activeElement));
+  });
+  acts.addEventListener('focusin', e => {
+    if (shortBill.matches && e.target.matches('.bill-quick button:focus-visible'))
+      requestAnimationFrame(() => { if (document.activeElement === e.target) revealBillCue(e.target); });
+  });
   endingField.addEventListener('change',refreshOverview);
   whole.addEventListener('toggle',()=>{if(!whole.open&&whole.querySelector('video,audio'))dialog.dispatchEvent(new Event('sampleopening'));});
                                                                                        
@@ -9189,10 +9235,23 @@ function setupProgrammeEditor() {
   const pauseBill=()=>{
     pausedBill=editingBill&&draftValue()!==editingBill.initial
       ? {context:editingBill,control:lastBillControl,scroll:dialog.scrollTop}:null;
+                                                                              
+    if(!pausedBill&&editingBill&&whole.open&&(whole.contains(lastBillControl)||!fields.some(f=>f.row.open))){
+      const control=whole.contains(lastBillControl)&&lastBillControl.getClientRects().length&&!lastBillControl.disabled?lastBillControl:whole.querySelector('summary');
+      pausedBill={context:editingBill,control,scroll:dialog.scrollTop,browsing:true};
+    }
                                                                                        
     if(!pausedBill&&editingBill){
       const row=fields.find(f=>f.row.open)?.row;
       if(row)pausedBill={context:editingBill,control:row.contains(lastBillControl)?lastBillControl:row.querySelector('summary'),scroll:dialog.scrollTop,browsing:true};
+    }
+    if(!pausedBill&&editingBill&&shelfRecall.pending())
+      pausedBill={context:editingBill,control:whole.querySelector('summary'),scroll:dialog.scrollTop,browsing:true};
+    if(pausedBill)pausedBill.shelfOpen=whole.open&&by('programmeShelf').open;
+    if(!started){
+      const dirty=!!pausedBill&&!pausedBill.browsing;
+      by('startOverlay').toggleAttribute('data-bill-draft',dirty);
+      by('programmeDoor').textContent=dirty?'編集を続ける':'一幕だけ選ぶ';
     }
   };
   dialog.addEventListener('focusin',e=>{
@@ -9246,12 +9305,16 @@ function setupProgrammeEditor() {
       &&pausedBill.context.booking===queuedProgramme&&!opener.dataset.encore?pausedBill:null;
     pausedBill=null;
     if(!resume){
+      shelfRecall.clear();
       write(plan.acts);endingField.value=plan.ending;preset.value=matchingPreset(plan.acts);syncPresetGuide();
       editingBill={started,plan:JSON.stringify(plan),booking:queuedProgramme,initial:draftValue()};
       whole.open=false;for(const q of quickRows)q.extra.open=false;
       for(const f of fields)f.row.open=false;
       lastBillControl=null;
-    }else describe();
+    }else{
+      if(resume.shelfOpen)by('programmeShelf').open=true;
+      describe();
+    }
     submit.disabled=!S.auto;
     by('normalProgramme').textContent=started?'通常の大会を次の周に予約':'通常の大会を開演';
     notice.textContent=!S.auto?'編成した番組を観るには、設定で「番組の自動進行」をオンにしてください。':
@@ -9947,7 +10010,17 @@ function niagaraFilaments(offset, pitch, halfWidth, center, phase) {
     pend.push(...f);
   }
 }
+let waterNameTimer;
+function showWaterEffect(text) {
+  if (!S.showCards) return;
+  const label = document.getElementById('waterEffectName');
+  clearTimeout(waterNameTimer);
+  label.textContent = text;
+  label.hidden = false;
+  waterNameTimer = setTimeout(() => { label.hidden = true; }, 3500);
+}
 function spawnNiagara(x1, x2, y, dur = 10, density = 1) {
+  showWaterEffect('ナイアガラ');
                                 
                                
   const mainRow = barges.filter(b => b.dist === WORLD.barge);                          
@@ -10297,6 +10370,7 @@ const PATTERNS = {
     }
   } },
   seaSky:        { name: '海中空スターマイン風', dur: 9.5, run() {
+    showWaterEffect('海中空スターマイン');
     for (let i = 0; i < 6; i++) {
       after(i * rand(0.5, 0.75), () => waterMine(W * rand(0.2, 0.8), pickPalette(), rand(0.5, 0.75)));
     }
@@ -10829,6 +10903,8 @@ document.addEventListener('click', (e) => {
     return;
   }
   if (e.target.id === 'ovStart') { beginShow(); return; }
+                                                                                
+  if (e.target.closest('#startOverlay[data-bill-draft]')) return;
   const bounds = glCanvas.getBoundingClientRect();
   if (e.clientX < bounds.left || e.clientX >= bounds.right || e.clientY < bounds.top || e.clientY >= bounds.bottom) return;
   if (!audio) initAudio();
@@ -10940,18 +11016,24 @@ async function probeRecAudio() {
   return recAudioOK;
 }
 
+let recStartBusy = false;
 async function toggleRec() {
-  if (recRec) { recRec.stop(); return; }
+  if (recStartBusy) return;
+  if (recRec) { if (recRec.state !== 'inactive') recRec.stop(); return; }
   if (typeof MediaRecorder === 'undefined') { toast('このブラウザは録画に未対応です'); return; }
   const w = Math.min(glCanvas.width, 1920);
   recCanvas = document.createElement('canvas');
   recCanvas.width = w;
   recCanvas.height = Math.round(glCanvas.height * w / glCanvas.width);
   recCtx = recCanvas.getContext('2d');
-  const stream = recCanvas.captureStream(60);
+  if (!recCanvas.captureStream) { toast('この環境では録画できません'); return; }
+  recStartBusy = true;
+  let stream, dest;
+  try {
+  stream = recCanvas.captureStream(60);
   let withAudio = false;
   if (audio && audioTap && await probeRecAudio()) {
-    const dest = audio.createMediaStreamDestination();
+    dest = audio.createMediaStreamDestination();
     audioTap.connect(dest);
     dest.stream.getAudioTracks().forEach(t => stream.addTrack(t));
     withAudio = true;
@@ -10965,7 +11047,9 @@ async function toggleRec() {
     const outType = recRec && recRec.mimeType ? recRec.mimeType : (mime || 'video/webm');
     recRec = null; recCtx = null;
     const rb2 = document.getElementById('capRec');
-    if (rb2) rb2.classList.remove('rec');
+    if (dest) audioTap.disconnect(dest);
+    stream.getTracks().forEach(t => t.stop());
+    if (rb2) { rb2.classList.remove('rec'); rb2.textContent = '録画を開始'; rb2.setAttribute('aria-pressed','false'); }
     const blob = new Blob(chunks, { type: outType });
     if (blob.size < 20000) {                                  
       toast('録画に失敗しました — ブラウザの録画機能が不調のようです');
@@ -10980,9 +11064,14 @@ async function toggleRec() {
   };
   recRec.start(250);
   const rb = document.getElementById('capRec');
-  if (rb) rb.classList.add('rec');
+  if (rb) { rb.classList.add('rec'); rb.textContent = '録画を停止して保存'; rb.setAttribute('aria-pressed','true'); }
   toast(withAudio ? '録画中 — もう一度 V で停止して保存'
     : '録画中 (映像のみ — お使いのブラウザの音声録画が不調のため)');
+  } catch (_) {
+    if (dest) audioTap.disconnect(dest);
+    if (stream) stream.getTracks().forEach(t => t.stop());
+    recRec = null; recCtx = null; toast('録画を開始できませんでした');
+  } finally { recStartBusy = false; }
 }
 
                                          
@@ -11104,7 +11193,7 @@ document.addEventListener('keydown', (e) => {
   const ov = document.getElementById('startOverlay');
   if (!ov.classList.contains('hidden') && (e.key === 'Enter' || e.code === 'Space')) {
     e.preventDefault();
-    beginShow();
+    if (!ov.hasAttribute('data-bill-draft')) beginShow();
     return;
   }
   if (e.key === 's' || e.key === 'S') {
@@ -11144,11 +11233,10 @@ for (const t of TYPE_DEFS) {
 }
                                           
 if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches
-    && !localStorage.getItem(S_KEY)) {
+    && !hasSavedSettings) {
   S.shakeOn = false;
   S.cameraOn = false;
 }
-S.cameraOn=false;
 setupSettingsUI();
 if(!trialAct)setupProgrammeEditor();
 resize();

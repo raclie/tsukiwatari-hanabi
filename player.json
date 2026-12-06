@@ -1,11 +1,11 @@
 {
   "schema": 1,
-  "sourceCommit": "ffcf9be0f4e0c80c244ba103ab50b54a0354a9cf",
+  "sourceCommit": "98af35d206e829e034e0792a347dca4076610d61",
   "entry": "works/hanabi/index.html",
   "files": {
     "works/hanabi/index.html": {
-      "sha256": "687b9a5e74c24a82ac2d037847aba04c8678051f42484ff1132763d322e07e1a",
-      "bytes": 597405
+      "sha256": "cfdad577685b4c1acf2f462389921a3192dc613655d68b48cf5152c0833295cc",
+      "bytes": 602859
     },
     "works/hanabi/classic.html": {
       "sha256": "2864b34b437b2c7ca1780fbb3250419c0c81f13bf4ad6e973c788f8aac87d49e",
