@@ -35,22 +35,30 @@ WebGL2 が使えない場合は自動で軽量版のタイトル画面に移り�
 
 組み込みの最小例は [examples/embed.html](examples/embed.html) です。ローカルサーバーの [組み込み例](http://127.0.0.1:8000/examples/embed.html) を開くと、花火がページの中で動きます。番組表・音・開演の操作はプレイヤー内に任せ、親ページが花火の内部関数を呼ぶ必要はありません。
 
+自分のページで花火を見せたい場所（`body` の中）に、次の例を貼ります。幅は親ページに合わせて縮みます。
+
 ~~~html
 <iframe src="./works/hanabi/index.html" title="月渡川花火大会"
-        width="960" height="540" allow="fullscreen" allowfullscreen></iframe>
+        width="960" height="540" allow="fullscreen" allowfullscreen
+        style="display:block;width:100%;max-width:960px;height:min(72vh,540px);height:min(72svh,540px);border:0"></iframe>
+<a href="./works/hanabi/index.html">プレイヤーだけを開く</a>
 ~~~
 
-`src` はホスト側のページから見た相対パスです。持ち出す単位は **[works/hanabi/](works/hanabi/) フォルダーごと**。本体は [index.html](works/hanabi/index.html)、WebGL2 非対応時の切替先は [classic.html](works/hanabi/classic.html)、番組表で選べる見本映像は [samples/](works/hanabi/samples/) にあります。HTML だけをコピーすると見本映像は再生できません。GitHub のファイル表示用 URL は配信用 URL ではありません。
+`src` と、その下のリンクの `href` は、どちらもホスト側のページから見た相対パスです。持ち出す単位は **[works/hanabi/](works/hanabi/) フォルダーごと**。本体は [index.html](works/hanabi/index.html)、WebGL2 非対応時の切替先は [classic.html](works/hanabi/classic.html)、番組表で選べる見本映像は [samples/](works/hanabi/samples/) にあります。HTML だけをコピーすると見本映像は再生できません。GitHub のファイル表示用 URL は配信用 URL ではありません。
 
 組み込み先で本編の描画を開始できない場合は、同じ枠の中で軽量版に切り替わります。番組表・試演・録画は使えません（試演だけが失敗した場合は、番組表に戻れます）。上演途中で描画が中断されたときは、表示される案内から本編を読み込み直すか軽量版を選んでください。途中の場面からの再開はできません。
 
+貼ったページをスマホ幅（例：360px）で開き、本編の「一幕だけ選ぶ」で番組表を開き、「閉じる」で戻るまで横スクロールせずに操作できるか確かめてください。枠が狭いときは、貼り付けたページの枠の下にあるリンクで同じタブにプレイヤーだけを表示できます。端末の全画面表示とは別の操作です。
+
 ### 物語の場面だけ、背景を変える
 
-通常の鑑賞画面は今の月渡川です。ストーリーモードなど、別の時代を見せたい場面の iframe だけに `background=1970s` を付けてください。高層住宅が並ぶ現代の対岸が、低い屋根の商店街、町工場、銭湯の煙突と暖色の街明かりに替わります。架空の町の演出で、特定の実在都市の復元ではありません。打ち上げる花火や番組は別に選べます。
+通常の鑑賞画面は今の月渡川です。ストーリーモードなど、別の時代を見せたい場面では、枠の `src` と直リンクの `href` の両方に `background=1970s` を付けてください。高層住宅が並ぶ現代の対岸が、低い屋根の商店街、町工場、銭湯の煙突と暖色の街明かりに替わります。架空の町の演出で、特定の実在都市の復元ではありません。打ち上げる花火や番組は別に選べます。
 
 ~~~html
 <iframe src="./works/hanabi/index.html?background=1970s" title="1970年代の月渡川"
-        width="960" height="540" allow="fullscreen" allowfullscreen></iframe>
+        width="960" height="540" allow="fullscreen" allowfullscreen
+        style="display:block;width:100%;max-width:960px;height:min(72vh,540px);height:min(72svh,540px);border:0"></iframe>
+<a href="./works/hanabi/index.html?background=1970s">1970年代の街並みでプレイヤーだけを開く</a>
 ~~~
 
 組み込み時の背景指定は `background` です。指定を外すか `background=modern` にすると現代に戻ります。不明な名前も現代に戻り、他のページには保存されません。WebGL2が使えず軽量版へ切り替わる場合も、選んだ背景を引き継ぎます。[背景の組み込み例](examples/backgrounds.html) は一つの画面で両方を試せます。切り替えると上演は最初からです。
