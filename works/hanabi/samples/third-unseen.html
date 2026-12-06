@@ -1,0 +1,36 @@
+<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>第三景の一発を選ぶ｜月渡川花火大会</title>
+<link rel="canonical" href="https://raclie.com/works/hanabi/samples/third-unseen.html">
+<style>*{box-sizing:border-box}body{margin:auto;max-width:48rem;padding:clamp(14px,4vw,32px);background:#fff;color:#192d45;font:16px/1.65 system-ui,sans-serif}h1{font-size:clamp(1.5rem,5vw,2.2rem);line-height:1.3;margin:.25em 0}h2{font-size:1.15rem;margin:.9em 0 .2em}p{margin:.45em 0}small{color:#465a70}fieldset{border:0;margin:.8rem 0 .4rem;padding:0}legend{font-weight:700}button{font:inherit;line-height:1.3;background:#fff;color:#192d45;border:1px solid #688099;border-radius:.45em;padding:.55em .75em;cursor:pointer}button[aria-pressed=true]{background:#203950;color:white}button:focus-visible,input:focus-visible{outline:3px solid #b85e20}button:disabled{cursor:default}.bar{display:flex;align-items:center;flex-wrap:wrap;gap:.35rem;margin:.45rem 0}.screen{background:#08101b;display:grid;place-items:center}.screen video{display:block;max-width:100%;max-height:58vh;max-height:58dvh}.screen [hidden],[hidden]{display:none!important}output{font-variant-numeric:tabular-nums}input[type=range]{width:clamp(5rem,25vw,13rem)}#caption{min-height:1.65em}details{margin:1em 0;border-top:1px solid #cbd4dd;padding-top:.65em}summary{cursor:pointer;font-weight:650}</style></head>
+<body><main><small>月渡川花火大会 ／ 番組の組み方</small><h1>第三景に、初めての一輪を</h1>
+<p>左に紫の菊が開いたあと、右にどんな花が続くでしょう。燕屋の「七色ウェーブ」で、同じ番組の6秒間を見比べます。</p>
+<fieldset><legend>まだ開いていない玉を単発で優先</legend><div class="bar" id="modes"><button type="button" data-mode="off" aria-pressed="true">オフ</button><button type="button" data-mode="on" aria-pressed="false">オン</button></div></fieldset>
+<div class="screen"><video id="off" controls playsinline preload="metadata" src="third-unseen-off.mp4" aria-label="未出優先オフの第三景"></video><video id="on" hidden controls playsinline preload="metadata" src="third-unseen-on.mp4" aria-label="未出優先オンの第三景"></video></div>
+<div id="transport" hidden><div class="bar"><button type="button" id="play">音付きで再生</button><label>再生位置 <input id="clock" type="range" min="0" max="5.95" step="0.05" value="4"></label><output id="time" for="clock">4.0秒</output></div>
+<div class="bar"><button type="button" data-t="0.5">同じ菊を見る</button><button type="button" data-t="4">次の一発を見る</button></div></div>
+<p id="caption" aria-live="polite"></p><small>切り替えると、同じ時刻で止まります。どちらも開演2分14秒からの録画です。再生しても番組表の設定は変わりません。</small>
+<section id="billPick" hidden><h2 id="pickTitle">自分の番組で試す</h2><p id="pickNote"></p><button type="button" id="take"></button></section>
+<details><summary>なぜ違う玉になった？</summary>
+<p>この回は、前の二景で78発・11種類が開きました。牡丹と菊はすでに開き、万華鏡はまだです。第三景の最初の抽選では、万華鏡を引く割合はオフで約12％、オンで約28％。候補が増えたのではなく、同じ候補の中で万華鏡が選ばれやすくなりました。</p>
+<p>この割合は引き直す前のものです。同じ調子の単発が続くと引き直すこともあり、最終的な登場率ではありません。第三景の初めの単発は、どちらも4号の菊でした。録画の左に映る紫の菊は、そのあとに開いた5号です。万華鏡が一度開くと、この周では未出としての優先はなくなります。見せ場の決まった連発は別です。</p></details>
+<noscript><p><a href="third-unseen-off.mp4">オフの録画</a> ／ <a href="third-unseen-on.mp4">オンの録画</a></p></noscript>
+</main><script>
+const by=id=>document.getElementById(id),films={off:by('off'),on:by('on')},keys=[...document.querySelectorAll('[data-mode]')],marks=[...document.querySelectorAll('[data-t]')];
+let mode='off',pending=4;
+function note(t){if(t<.05)return '左に紫の菊が開く直前です。';if(t<2.55)return 'どちらも左に同じ紫の菊が開きます。';if(t>=5.65)return '右の花が薄れます。オフとオンで消える時刻が同じとは限りません。';if(mode==='on'&&t<3.15)return '左の菊が薄れ、次の花はまだ開いていません。';return mode==='off'?'右に桃色の点が丸く開きます。5号の牡丹で、札は「桃万星」です。':'右に色の房が開きます。この周で初めての5号の万華鏡です。';}
+function reflect(){const v=films[mode],t=pending??v.currentTime;by('clock').value=t;by('time').value=t.toFixed(1)+'秒';const n=note(t);if(by('caption').textContent!==n)by('caption').textContent=n;by('play').textContent=v.paused?'音付きで再生':'一時停止';}
+function seek(t){const v=films[mode];v.pause();pending=t;if(v.readyState>=1){v.currentTime=Math.min(t,v.duration);pending=null;}reflect();}
+function change(next){const t=pending??films[mode].currentTime;films[mode].pause();mode=next;for(const [k,v] of Object.entries(films))v.hidden=k!==mode;for(const k of keys)k.setAttribute('aria-pressed',String(k.dataset.mode===mode));seek(t);}
+for(const [k,v] of Object.entries(films)){v.controls=false;v.onloadedmetadata=()=>{if(k===mode&&pending!==null)seek(pending)};for(const e of ['play','pause','seeked','timeupdate','ended'])v.addEventListener(e,()=>{if(k===mode)reflect()});v.onerror=()=>{if(k===mode)by('caption').textContent='録画を読み込めませんでした。';};}
+for(const k of keys)k.onclick=()=>change(k.dataset.mode);for(const m of marks)m.onclick=()=>seek(+m.dataset.t);
+by('clock').oninput=()=>seek(+by('clock').value);by('play').onclick=()=>{const v=films[mode];if(!v.paused){v.pause();return;}if(v.ended)seek(0);v.play().catch(()=>{by('caption').textContent='再生できませんでした。もう一度再生を押してください。'});};
+by('transport').hidden=false;change('off');
+const billMode=/^#bill-(pick|watch)-(off|on)$/.exec(location.hash);
+if(window.parent!==window&&billMode){
+  const take=by('take'),canPick=billMode[1]==='pick',send=value=>window.parent.postMessage('third-example:'+value,location.protocol==='file:'?'*':location.origin);
+  const label=()=>{take.textContent='未出優先'+(mode==='on'?'オン':'オフ')+'で第三景に取り込む';};
+  if(!canPick)by('pickTitle').textContent='第三景の録画を見比べる';
+  by('billPick').hidden=false;by('pickNote').textContent=canPick?'第三景だけを燕屋の「七色ウェーブ」に変えます。ほかの四景と締め方はそのままです。取り込んでも保存や開演はしません。':'七色ウェーブが設定でオフのため、録画だけ見られます。番組は変わりません。';
+  take.hidden=!canPick;take.onclick=()=>send(mode);change(billMode[2]);label();for(const k of keys)k.addEventListener('click',label);
+  document.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();send('back');}});
+}
+</script></body></html>

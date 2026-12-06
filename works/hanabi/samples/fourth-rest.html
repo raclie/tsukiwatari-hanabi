@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><link rel="canonical" href="https://raclie.com/works/hanabi/samples/fourth-rest.html"><title>小玉を先に見せる？｜月渡川花火大会</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#233446;background:white;font:1rem/1.6 system-ui,sans-serif}main{max-width:52rem;margin:auto;padding:1rem}h1{font:600 clamp(1.45rem,4.6vw,2.15rem)/1.3 serif;margin:.3em 0}p{margin:.6em 0}.layout{display:grid;gap:1rem}.screen{min-width:0;align-self:start;justify-self:center;width:min(100%,390px,55svh)}video{width:100%;aspect-ratio:3/5;display:block;background:#080b15}fieldset{padding:0;border:0;margin:.7em 0}legend,label{font-weight:650}select,button{font:inherit;min-height:44px;border:1px solid #657985;color:#243849;background:white;border-radius:5px;padding:.3rem .65rem}button{margin:.15rem .12rem .15rem 0;cursor:pointer}button[aria-pressed=true]{color:white;background:#243e50}button:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid #337299;outline-offset:2px}#scene{display:block;max-width:100%;margin:.25em 0}small{color:#506778}a{color:#12557a}#guide{border-left:3px solid #b86c48;padding-left:.65rem}#status:empty{display:none}@media(min-width:660px){.layout{grid-template-columns:minmax(0,390px) 1fr}.screen{width:min(100%,58svh)}}
+</style></head><body><main><small>月渡川花火大会 ／ 第四景の試演</small><h1>小玉を先に見せる？</h1><p>大きな花を一輪だけ、少し待たせたら。二つの公演から同じ6秒ずつを切り出しました。小玉が開く瞬間と、そのあとに続く音を比べられます。</p>
+<div class="layout"><div class="screen"><video id="film" controls playsinline preload="metadata" aria-label="選んだ公演の6秒間の音付き映像"></video></div>
+<section id="panel"><label for="scene">公演を選ぶ</label><select id="scene"><option value="red">3号の紅万星と7号の柳</option><option value="blue">4号の青万星と7号の冠菊</option></select>
+<fieldset><legend>同じ時刻で切り替える</legend><button type="button" data-beat="normal" aria-pressed="true">元の間合い</button><button type="button" data-beat="later" aria-pressed="false">7号を0.65秒あとに</button></fieldset>
+<p id="guide" aria-live="polite"></p><fieldset><legend>どこから見る？</legend><button type="button" data-age=".15">万星の開き始め</button><button type="button" data-age=".45">点が広がるところ</button><button type="button" data-age="1.05">後から重なる筋</button></fieldset>
+<button type="button" id="hear">破裂音の少し前から聴く</button><button type="button" id="start">最初から再生</button><p id="status" role="status"></p><p>音はこの作品の合成音です。試演を切り替えても、編集中の番組や通常の打ち上げは変わりません。</p><a id="direct" href="rest-red-normal.mp4">選んだ録画を直接開く</a></section></div></main>
+<script>
+'use strict';
+const get=id=>document.getElementById(id),film=get('film'),scene=get('scene'),statusBox=get('status'),direct=get('direct'),choices=[...document.querySelectorAll('[data-beat]')];
+const shows={red:{origin:1.4,listen:2.55,y:.255,normal:'月の左下が紅万星です。ほぼ同時に、左から柳の白い筋、下から桃柳の筋が伸びます。',later:'紅い点が広がってから左の柳が開きます。上の金色の冠と下の桃柳は、元の時刻のままです。'},blue:{origin:1.8,listen:2.65,y:.39,normal:'左の金色の冠が先に開き、その右下に青い点が広がります。',later:'青万星が左の7号の冠より先に広がります。右上に先に見えるのは別の変化菊です。続いて左の冠が開き、その0.05秒後に右上の橙柳が開きます。'}};
+let show='red',beat='normal',pending=null,generation=0;
+function settle(){const req=pending;if(!req||film.readyState<1||film.currentSrc!==direct.href)return;const t=Math.max(0,Math.min(req.time,film.duration));if(Math.abs(film.currentTime-t)>.016){film.currentTime=t;return}if(film.seeking)return;pending=null;statusBox.textContent='';if(req.play)film.play().catch(e=>{if(req.id===generation&&e.name!=='AbortError')statusBox.textContent='録画の再生ボタンを押してください。'})}
+function set(next,b,time,play){const file='rest-'+next+'-'+b+'.mp4',changed=direct.getAttribute('href')!==file||!film.getAttribute('src');film.pause();show=next;beat=b;pending={time,play,id:++generation};direct.href=file;get('guide').textContent=shows[show][beat];for(const c of choices)c.setAttribute('aria-pressed',String(c.dataset.beat===beat));if(changed){statusBox.textContent='録画を読み込んでいます。';film.src=file;film.load()}else settle()}
+for(const ev of ['loadedmetadata','seeked','canplay'])film.addEventListener(ev,settle);film.addEventListener('error',()=>{statusBox.textContent='録画を開けません。「選んだ録画を直接開く」をお試しください。'});
+for(const b of choices)b.onclick=()=>{if(b.dataset.beat!==beat)set(show,b.dataset.beat,pending?.time??film.currentTime,pending?.play??!film.paused)};
+for(const b of document.querySelectorAll('[data-age]'))b.onclick=()=>set(show,beat,shows[show].origin+Number(b.dataset.age),false);
+scene.onchange=()=>set(scene.value,beat,shows[scene.value].origin+.45,false);get('hear').onclick=()=>set(show,beat,shows[show].listen,true);get('start').onclick=()=>set(show,beat,0,true);
+function reveal(){const r=film.getBoundingClientRect(),y=r.top+r.height*shows[show].y,h=document.documentElement.clientHeight;if(y<h*.07||y>h*.90)window.scrollBy({top:y-h*.14,behavior:'instant'})}
+get('panel').addEventListener('click',e=>{if(e.target.closest('button'))reveal()});scene.addEventListener('change',reveal);
+set('red','normal',1.85,false);
+</script></body></html>

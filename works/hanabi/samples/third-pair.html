@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="ja">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex"><link rel="canonical" href="https://raclie.com/works/hanabi/samples/third-pair.html">
+<title>月渡屋｜万星から菊へ、二発の間を聴く</title>
+<style>*{box-sizing:border-box}body{margin:0 auto;max-width:52rem;padding:1rem;background:#fff;color:#192e40;font:1rem/1.55 system-ui,sans-serif}h1{font-size:clamp(1.5rem,4vw,2.1rem);line-height:1.25;margin:.4em 0}p{margin:.6rem 0}fieldset{border:0;margin:.7rem 0;padding:0}button{font:inherit;min-height:44px;padding:.35rem .75rem;margin:.15rem;border:1px solid #607183;color:#172d40;background:#fff;border-radius:.35rem}button[aria-pressed=true]{background:#1b394e;color:#fff}video{display:block;width:100%;height:min(55vh,32rem);object-fit:contain;background:#0a1017}small{color:#476075}a{color:#234e6b}.viewer{margin-top:.7rem}.choices{min-width:0}.choices #guide{min-height:3em}.choices fieldset{margin:.3rem 0}.choices [role=group]{margin:.25rem 0}@media(min-width:46rem),(orientation:landscape) and (min-width:34rem) and (max-height:31rem){.viewer{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:1rem;align-items:start}.viewer video{height:min(85vh,32rem)}.choices #guide{margin-top:0}}</style>
+<main><small>月渡川花火大会 ／ 第三景「千輪菊の花束」</small>
+<h1>万星から菊へ、二発の間を聴く</h1>
+<p>月渡屋の番組を、通常の号数と小玉の編成で収録しました。銀の万星が淡くなってから、次の菊がどこで開くか、音といっしょに追えます。</p>
+<fieldset><legend>見比べる編成</legend>
+<button data-bill="regular" aria-pressed="true">通常：8号 → 8号</button>
+<button data-bill="small" aria-pressed="false">小玉：3号 → 4号</button></fieldset>
+<section class="viewer" aria-label="月渡屋の観客席からの録画と比較"><video src="third-pair-regular.mp4" playsinline controls preload="metadata" aria-label="月渡屋の番組、万星から菊までの録画"></video>
+<div class="choices"><p id="guide" aria-live="polite"></p>
+<fieldset><legend>開いてから同じ時間で見比べる</legend>
+<p><small>花を選ぶと映像が止まります。もう一方の花を選ぶと、開花から同じ秒数の場面に移ります。</small></p>
+<div aria-label="見る花" role="group"><button data-flower="first" aria-pressed="false">万星</button><button data-flower="second" aria-pressed="false">菊</button></div>
+<div aria-label="開花からの時間" role="group"><button data-age="0.15" aria-pressed="false">開き始め · 0.15秒</button><button data-age="0.65" aria-pressed="false">広がり · 0.65秒</button><button data-age="1.5" aria-pressed="false">余韻 · 1.5秒</button><button data-age="3" aria-pressed="false">3秒後</button></div></fieldset>
+<button id="rewind">録画の最初に戻る</button></div></section>
+<p><a id="live" href="../index.html#try-act=3&amp;cue=senrinBouquet&amp;shop=%E6%9C%88%E6%B8%A1%E5%B1%8B&amp;unseen=1">通常の号数で第三景を試演する</a><br><small>月渡屋の第三景を無音で試演します。録画の再生ではないので、玉の種類や位置は毎回同じとは限りません。</small></p>
+<p><small>各12秒。二発の間を切らず、元の速さと音で再生します。花または秒数のボタンで止めたときは、編成を替えても開花からの秒数を保ちます。それ以外では、万星から菊までは二発の間の同じ割合の位置へ、菊の開花後は開花から同じ秒数へ移ります。番組表の設定は変わりません。</small></p></main>
+<script>
+const player=document.querySelector('video'), hint=document.querySelector('#guide'), bills=[...document.querySelectorAll('[data-bill]')];
+const second={regular:6.65,small:6.55},first=.25;
+const flowerButtons=[...document.querySelectorAll('[data-flower]')],ageButtons=[...document.querySelectorAll('[data-age]')];
+const places={regular:{first:'月のそばの8号万星',second:'左側で開く8号菊'},small:{first:'街の上に開く3号万星',second:'右寄りの4号菊'}};
+const views={
+  small:{first:['銀の点が小さな輪郭を作り始めます。','明るい点の間に夜空が見えます。','淡い点がまばらに残ります。','開いた位置に淡い煙が見えます。'],
+         second:['明るい中心から細い筋が伸び始めます。','紫の先端と、その内側の細い筋を見てください。','筋が薄れ、紫がかった点の広がりが残ります。','同じ位置に淡い煙が見えます。']},
+  regular:{first:['月の近くに銀の点が集まります。','月のまわりに点が広がり、間に暗い空が見えます。','離れた点をまだたどれます。','月のそばに淡い煙が見えます。'],
+           second:['左手に暖色の筋が開き始めます。','外へ伸びる暖色の筋と内側の点が見えます。','外側の筋が残り、右手では別の光も開き始めます。','右寄りの明るい花は、先ほどの左の菊とは別の一発です。']}
+};
+const ages=ageButtons.map(b=>Number(b.dataset.age));let bill='regular',pending=null,flower='first',age=.65,held=false;
+function atFlower(which,dt,kind){return (which==='first'?first:second[kind])+dt;}
+function corresponding(t,from,to){
+  if(t<=first)return t;
+  if(t<second[from])return first+(t-first)*(second[to]-first)/(second[from]-first);
+  return second[to]+t-second[from];
+}
+function refresh(){
+  const t=pending?.t??player.currentTime,choice=held?flower:(t>=second[bill]?'second':'first');
+  for(const b of flowerButtons)b.setAttribute('aria-pressed',String(held&&b.dataset.flower===flower));
+  for(const b of ageButtons)b.setAttribute('aria-pressed',String(held&&Number(b.dataset.age)===age));
+  const note=held?places[bill][flower]+'、開花から'+age+'秒。'+views[bill][flower][ages.indexOf(age)]:
+    (choice==='first'?'最初は'+places[bill].first+'。点の間を見てください。':'次は'+places[bill].second+'。先端から内側へ目を移してみてください。');
+  if(hint.textContent!==note)hint.textContent=note;
+}
+const live=document.querySelector('#live'),liveBase=live.getAttribute('href');
+function setLiveBill(){const small=bill==='small';live.href=liveBase+(small?'&singles=small':'');live.textContent=(small?'単発を3・4号にして':'通常の号数で')+'第三景を試演する';}
+live.addEventListener('click',()=>{if(pending)pending.playing=false;player.pause()});
+function flush(){
+  if(!pending||!player.readyState||!player.currentSrc.endsWith('/third-pair-'+bill+'.mp4'))return;
+  const q=pending;pending=null;player.currentTime=Math.min(q.t,player.duration);if(q.playing)player.play().catch(()=>{});refresh();
+}
+function seek(t){player.pause();pending={t,playing:false};flush();refresh();}
+function switchBill(to){if(to===bill)return;
+  const t=pending?.t??player.currentTime,playing=pending?.playing??(!player.paused&&!player.ended);
+  pending={t:held?atFlower(flower,age,to):Math.max(0,Math.min(12,corresponding(t,bill,to))),playing};
+  bill=to;setLiveBill();bills.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.bill===bill)));
+  player.src='third-pair-'+to+'.mp4';refresh();
+}
+function focusFlower(which,dt){flower=which;age=dt;held=true;seek(atFlower(which,dt,bill));}
+flowerButtons.forEach(b=>b.onclick=()=>focusFlower(b.dataset.flower,age));
+ageButtons.forEach(b=>b.onclick=()=>focusFlower(held?flower:((pending?.t??player.currentTime)>=second[bill]?'second':'first'),Number(b.dataset.age)));
+bills.forEach(b=>b.onclick=()=>switchBill(b.dataset.bill));
+document.querySelector('#rewind').onclick=()=>{held=false;seek(0)};
+player.addEventListener('loadedmetadata',flush);
+player.addEventListener('play',()=>{held=false;refresh()});
+player.addEventListener('seeked',()=>{if(!pending&&held&&Math.abs(player.currentTime-atFlower(flower,age,bill))>.06)held=false;refresh()});
+player.addEventListener('timeupdate',refresh);
+player.addEventListener('error',()=>{pending=null;held=false;refresh();hint.textContent='録画を読み込めませんでした。番組表の設定は変わっていません。'});
+refresh();
+</script></html>

@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex"><link rel="canonical" href="https://raclie.com/works/hanabi/samples/wave-spacing.html">
+<title>七色ウェーブ｜二波目の3号菊</title>
+<style>
+*{box-sizing:border-box}body{margin:0 auto;max-width:860px;padding:clamp(14px,3vw,32px);color:#182638;background:#fff;font:16px/1.65 system-ui,sans-serif}small{color:#48596b}h1{margin:.15em 0;font-size:clamp(1.4rem,4vw,2.1rem)}p{margin:.5em 0}.bar{display:flex;align-items:center;flex-wrap:wrap;gap:.45rem;margin:.65rem 0}button{font:inherit;color:inherit;background:white;border:1px solid #9aa6b1;border-radius:.45em;padding:.37em .72em;cursor:pointer}button[aria-pressed="true"]{color:white;background:#23374c}figure{margin:0}video{width:100%;display:block;background:#081019;aspect-ratio:720/406}video[hidden]{display:none}input{min-width:80px;flex:1}a{color:#254f79}figcaption{min-height:1.8em}output{font-variant-numeric:tabular-nums}
+</style>
+<main><small>月渡川花火大会 ／ 燕屋の七色ウェーブ</small>
+<h1>二波目の3号菊は、どこに見える？</h1>
+<p>いま止まっている4.4秒で、画面中央より少し左の淡い輪を見てください。先に開いた4号菊の輪です。元の並びでは、その内側に赤い3号菊が見えます。この3号菊を右隣の台船から上げると、輪からは離れますが、右の赤い3号万星と重なります。</p>
+<div class="bar" aria-label="見比べる配置"><button type="button" data-mode="0" aria-pressed="true">元の並び</button><button type="button" data-mode="1" aria-pressed="false">菊だけ右の台船へ</button></div>
+<figure><video src="wave-spacing-original.mp4" playsinline preload="auto" aria-label="元の並び"></video><video src="wave-spacing-right.mp4" playsinline preload="auto" hidden aria-label="菊を右の台船に移した試演"></video><figcaption id="state" role="status">比較を読み込んでいます。</figcaption></figure>
+<div class="bar"><button id="play" disabled>音付きで再生</button><input id="seek" aria-label="試演の再生位置" type="range" min="0" max="7.5" step="0.1" value="4.4"><output id="clock">4.4秒</output></div>
+<div class="bar" aria-label="見る時点"><button data-t="1.6">発射の直前</button><button data-t="3.7">開き始め</button><button data-t="4.4">輪の重なり</button><button data-t="5.0">色の変わり目</button><button data-t="6.8">次の波</button></div>
+<p>5秒では、元の並びなら青白くなった3号菊と右の赤い万星の間に夜空が見えます。右へ移した案では、二輪はまだ近くに見えます。</p>
+<small>第三景の同じ7.6秒です。比較しても番組表の設定や実際の配置は変わりません。映像を直接開く：<a href="wave-spacing-original.mp4">元の並び</a> ／ <a href="wave-spacing-right.mp4">菊だけ右へ</a></small></main>
+<script>
+const vs=[...document.querySelectorAll('video')],modes=[...document.querySelectorAll('[data-mode]')],state=document.querySelector('#state'),play=document.querySelector('#play'),seek=document.querySelector('#seek'),clock=document.querySelector('#clock');let i=0,ready=false;
+const active=()=>vs[i], title=()=>modes[i].textContent;
+function draw(){const v=active();seek.value=Math.min(7.5,v.currentTime);clock.value=v.currentTime.toFixed(1)+'秒';play.textContent=v.paused?'音付きで再生':'一時停止'}
+async function start(v){try{await v.play()}catch(e){if(v===active()&&e.name!=='AbortError')state.textContent='再生できない場合は下の映像リンクをお使いください。'}draw()}
+function switchView(j){if(!ready||j===i)return;const v=active(),t=v.currentTime,playing=!v.paused;v.pause();i=j;vs.forEach((s,k)=>s.hidden=k!==i);modes.forEach((s,k)=>s.setAttribute('aria-pressed',String(k===i)));active().currentTime=t;state.textContent=title();draw();if(playing)start(active())}
+function seekTo(t){if(!ready)return;active().pause();active().currentTime=t;draw()}
+modes.forEach((b,j)=>b.onclick=()=>switchView(j));document.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>seekTo(+b.dataset.t));seek.oninput=()=>seekTo(+seek.value);play.onclick=()=>{const v=active();if(!v.paused)v.pause();else{if(v.ended||v.currentTime>=7.5)v.currentTime=0;start(v)}draw()};
+vs.forEach(v=>['timeupdate','seeked','pause','playing','ended'].forEach(ev=>v.addEventListener(ev,()=>{if(v===active())draw()})));
+Promise.all(vs.map(v=>v.readyState>=1?Promise.resolve():new Promise((ok,no)=>{v.addEventListener('loadedmetadata',ok,{once:true});v.addEventListener('error',no,{once:true})}))).then(()=>{vs.forEach(v=>v.currentTime=4.4);ready=true;play.disabled=false;state.textContent=title();draw()}).catch(()=>state.textContent='映像を読み込めません。下のリンクから直接開けます。')
+</script></html>

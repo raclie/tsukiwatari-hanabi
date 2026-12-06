@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<link rel="canonical" href="https://raclie.com/works/hanabi/samples/kiku-beat.html"><title>翠菊と銀菊の間を聴き比べる｜第一景の試演</title>
+<style>
+*{box-sizing:border-box}body{max-width:54rem;margin:auto;padding:clamp(.8rem,3vw,1.8rem);font:1rem/1.55 system-ui,sans-serif;color:#203246;background:#fff}h1{margin:.15em 0 .4em;font:600 clamp(1.4rem,4vw,2rem)/1.3 serif}p{margin:.45em 0}small{color:#4d6265}main{display:grid;grid-template-columns:minmax(0,.95fr) minmax(17rem,1fr);gap:.55rem 1.2rem;align-items:start}header,footer{grid-column:1/-1}video{display:block;margin:auto;width:100%;height:min(72vh,38rem);object-fit:contain;background:#08121a}button{font:inherit;padding:.4rem .6rem;margin:.16rem .15rem .16rem 0;border-radius:.35rem;border:1px solid #77908c;background:#fff;color:#173f39;cursor:pointer}button[aria-pressed=true]{background:#164e40;color:white}button:focus-visible,a:focus-visible{outline:3px solid #396fad;outline-offset:2px}fieldset{border:0;margin:0;padding:0}legend{font-weight:650}#order{min-height:3em}a{color:#135147}@media(max-width:620px){main{grid-template-columns:1fr}video{height:min(54vh,32rem)}}@media(max-height:460px) and (min-width:560px){video{height:72vh}}
+</style></head><body><main><header><small>月渡川花火大会 ／ 第一景の試演</small><h1>翠菊と銀菊の間を聴き比べる</h1>
+<p>中央に緑の菊、その左上に銀の菊が開きます。翠菊の何秒後に銀菊を開かせると、先に開いた翠菊と、あとから重なる花の両方を楽しめるでしょうか。</p></header>
+<video id="film" controls playsinline preload="metadata" aria-label="第一景の8秒間、音付きの試演"></video>
+<section><fieldset><legend>翠菊から銀菊まで</legend><button data-mode="0" aria-pressed="true">元の間（0.15秒）</button><button data-mode="1" aria-pressed="false">少し待つ（0.55秒）</button><button data-mode="2" aria-pressed="false">さらに待つ（0.75秒）</button></fieldset>
+<p id="order" aria-live="polite"></p>
+<button id="start">冒頭から音付きで再生</button><button id="look">翠菊で止める（2秒）</button>
+<p>まず映像2秒で切り替えて、翠菊の左の縁を見てください。2秒では中間案の方が左の縁を追いやすく、2.4秒では元の案の方が追いやすくなります。次に冒頭から再生し、右上の黄菊が開くころの音の間隔も聴き比べてみてください。音は花が開いてから遅れて届きます。</p>
+<p role="status" id="state"></p></section>
+<footer><small>作品の同じ第一景から8秒を収録しました。変えたのは銀菊の光と音を出す時刻です。配色や粒の数は変えず、通常の番組表にも保存しません。</small><br>
+<a id="direct" href="kiku-beat-original.mp4">選んだ録画を直接開く</a></footer></main>
+<script>
+const files=['kiku-beat-original.mp4','kiku-beat-middle.mp4','kiku-beat-answer.mp4'],texts=['翠菊の0.15秒後に銀菊が開き、そのあと左の変化菊、右上の黄菊が続きます。','左の変化菊に続いて銀菊が開き、そのあと右上の黄菊が開きます。','左の変化菊のあと、銀菊と右上の黄菊がほぼ同時に開きます。'];
+const v=document.querySelector('#film'),buttons=[...document.querySelectorAll('[data-mode]')],state=document.querySelector('#state');let mode=-1,pending=null;
+function set(n,t,playing){
+ v.pause();mode=n;pending={t,playing};buttons.forEach((b,i)=>b.setAttribute('aria-pressed',String(i===n)));document.querySelector('#order').textContent=texts[n];const url=new URL(files[n],location.href).href;document.querySelector('#direct').href=url;
+ if(v.getAttribute('src')!==files[n]){state.textContent='録画を読み込んでいます。';v.src=files[n];v.load()}else if(v.readyState>=1)apply();
+}
+function apply(){if(!pending||v.currentSrc!==new URL(files[mode],location.href).href||v.readyState<1)return;const req=pending;v.currentTime=Math.min(req.t,v.duration);state.textContent='';if(req.playing)v.play().catch(e=>{if(e.name!=='AbortError'&&mode>=0)state.textContent='再生ボタンを押すか、録画を直接開いてください。'});if(!v.seeking)pending=null;}
+v.onloadedmetadata=apply;v.onseeked=()=>{if(pending&&Math.abs(v.currentTime-Math.min(pending.t,v.duration))<.06)pending=null};v.onerror=()=>{state.textContent='録画を読み込めませんでした。下のリンクから直接開けます。'};
+buttons.forEach((b,i)=>b.onclick=()=>{if(i!==mode)set(i,pending?.t??v.currentTime,pending?.playing??!v.paused)});document.querySelector('#start').onclick=()=>set(mode,0,true);document.querySelector('#look').onclick=()=>set(mode,2,false);set(0,2,false);
+</script></body></html>

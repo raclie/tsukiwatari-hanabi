@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<link rel="canonical" href="https://raclie.com/works/hanabi/samples/wide-tier.html"><title>右端の青万星と黄菊｜第五景の試演</title>
+<style>*{box-sizing:border-box}body{margin:0 auto;max-width:46rem;padding:clamp(.75rem,3vw,2rem);color:#203044;background:white;font:1rem/1.55 system-ui,sans-serif}h1{font-size:clamp(1.35rem,4vw,2rem);margin:.2em 0}p{margin:.45rem 0}.row{display:flex;gap:.4rem;flex-wrap:wrap;margin:.6rem 0}button{font:inherit;border:1px solid #798b96;background:white;color:#203044;border-radius:.4rem;padding:.3rem .65rem;cursor:pointer}button[aria-pressed=true]{color:white;background:#253d50}video{display:block;width:100%;height:min(55vh,650px);object-fit:contain;background:#080d18}video[hidden]{display:none}a{color:#184c72}small{color:#475d70}</style></head><body><main>
+<small>月渡屋 ／ 第五景「超ワイド展開」</small><h1>右端の青い万星は、どこに開く？</h1>
+<p>録画3.2秒。右端の大きな黄色い菊を目印にしてください。元の配置では青い小玉がその内側に重なり、段違いにすると菊の上に青い点の輪が見えます。</p>
+<div class="row" aria-label="配置"><button type="button" data-mode="0" aria-pressed="true">元の配置</button><button type="button" data-mode="1" aria-pressed="false">段違い</button></div>
+<video src="wide-tier-before.mp4" controls playsinline preload="metadata" aria-label="元の配置の録画"></video><video src="wide-tier-tier.mp4" controls playsinline preload="metadata" hidden aria-label="段違いの録画"></video>
+<div class="row"><button type="button" data-at="0">冒頭から音付きで再生</button><button type="button" data-at="3.2">青い輪で止める</button><button type="button" data-at="4.6">次の花で止める</button></div>
+<p role="status" id="state">映像を読み込んでいます。</p>
+<p>右端の同じ列で、次の3・4号の菊や牡丹が最初の花と近い高さに開く場合だけ、二つの高さを分けた試演です。この一回では青万星が約0.15秒遅く開き、破裂音も約0.22秒遅くなります。4.6秒では金色の花が広がり、青い点は再び追いにくくなります。</p>
+<p class="trial"><a id="trial" href="../index.html#try-act=5&amp;cue=grandWide&amp;shop=%E6%9C%88%E6%B8%A1%E5%B1%8B&amp;edges=inset">選んだ配置で第五景を試演（縦画面・無音）</a><br><small>試演では別の一回を抽選します。横画面では元の配置のままです。元の番組表には保存しません。</small></p>
+<small>録画は縦画面の同じ打ち上がり。直接開く：<a href="wide-tier-before.mp4">元の配置</a> ／ <a href="wide-tier-tier.mp4">段違い</a></small></main>
+<script>
+const films=[...document.querySelectorAll('video')],modes=[...document.querySelectorAll('[data-mode]')],statusLine=document.querySelector('#state'),trial=document.querySelector('#trial');
+let mode=0,request=0,seekTo=3.2;
+function loaded(v){if(v.error)return Promise.reject(v.error);if(v.readyState>=1)return Promise.resolve();return new Promise((ok,no)=>{function finish(){v.removeEventListener('loadedmetadata',done);v.removeEventListener('error',bad)}function done(){finish();ok()}function bad(){finish();no(v.error)}v.addEventListener('loadedmetadata',done);v.addEventListener('error',bad);if(v.networkState===0)v.load()})}
+async function show(n,t,playing){const id=++request;mode=n;seekTo=t;films.forEach((v,i)=>{v.pause();v.hidden=i!==n});modes.forEach((b,i)=>b.setAttribute('aria-pressed',String(i===n)));if(trial){const u=new URL(trial.href),p=new URLSearchParams(u.hash.slice(1));if(n)p.set('spacing','tier');else p.delete('spacing');u.hash=p.toString();trial.href=u;trial.textContent=modes[n].textContent+'で第五景を試演（縦画面・無音）'}const v=films[n];statusLine.textContent='読み込み中';try{await loaded(v);if(id!==request)return;v.currentTime=Math.min(t,v.duration);seekTo=null;statusLine.textContent=modes[n].textContent+'。';if(playing)await v.play()}catch{if(id===request)statusLine.textContent='再生できない場合は、下の映像リンクから開けます。'}}
+modes.forEach((b,i)=>b.onclick=()=>{if(i!==mode)show(i,seekTo??films[mode].currentTime,!films[mode].paused)});document.querySelectorAll('[data-at]').forEach(b=>b.onclick=()=>show(mode,+b.dataset.at,+b.dataset.at===0));show(0,3.2,false);
+</script></body></html>

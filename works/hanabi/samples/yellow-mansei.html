@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><link rel="canonical" href="https://raclie.com/works/hanabi/samples/yellow-mansei.html">
+<title>第三景の黄万星｜月渡川花火大会</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:white;color:#152432;font:16px/1.6 system-ui,sans-serif}main{max-width:53rem;margin:auto;padding:1rem}h1{font-size:clamp(1.45rem,4vw,2.1rem);margin:.2rem 0}p{margin:.45rem 0 .85rem}.grid{display:grid;grid-template-columns:minmax(0,390px) minmax(13rem,1fr);gap:1.2rem;align-items:start}.screen{width:100%;aspect-ratio:390/650;position:relative;overflow:hidden;background:#07101a;border-radius:.4rem;--x:0%}.screen video,.screen img{position:absolute;left:0;top:0;width:300%;max-width:none;height:100%;transform:translateX(var(--x));display:block}.screen [hidden],[hidden]{display:none!important}.row{display:flex;flex-wrap:wrap;gap:.42rem;margin:.4rem 0 .75rem}button{font:inherit;background:white;color:#12304b;border:1px solid #738798;border-radius:.45rem;padding:.4rem .8rem;cursor:pointer;min-height:44px}button[aria-pressed=true]{background:#193c53;color:white}button:focus-visible,input:focus-visible{outline:3px solid #147fa0;outline-offset:2px}input{width:100%}output{font-variant-numeric:tabular-nums}small{color:#495867}.label{font-weight:650}
+@media(max-width:620px){.grid{display:flex;flex-direction:column;gap:.55rem}.screen{width:min(100%,390px);align-self:center}.controls{width:100%;display:contents}.controls>.label{display:none}.controls>.row{order:-2;position:sticky;top:0;z-index:1;background:white;padding:.3rem 0;margin:0;width:100%}#guide{order:-1;margin:0}.controls>small{display:block}}
+#marker{position:absolute;z-index:1;pointer-events:none;outline:1px dashed white;box-shadow:0 0 0 1px #24313b}#locate{align-self:start}#other{color:#005a85}
+</style></head><body><main><small>月渡川花火大会 ／ 第三景の小玉</small><h1>黄万星を、同じ時刻で見比べる</h1>
+<p id="intro">川霧煙火の第三景で、同じ席から見た三発です。実際には別々の時刻に開いた花を、開き始めでそろえました。号数を変えても再生位置は動きません。</p>
+<div class="grid"><div class="screen"><video muted playsinline preload="auto" aria-label="第三景の黄万星の録画"></video><span id="marker" aria-hidden="true" hidden></span><img alt="開花0.8秒の黄万星。選んだ号数の場面を表示します。" hidden></div>
+<section class="controls" aria-label="比較の操作"><span class="label">見る花</span><div class="row" role="group" aria-label="号数"><button type="button" data-go="3" aria-pressed="true">3号</button><button type="button" data-go="4" aria-pressed="false">4号</button><button type="button" data-go="5" aria-pressed="false">5号</button></div>
+<p id="guide" aria-live="polite"></p><div id="transport"><label for="time">開花から <output id="clock">0.8秒</output></label><input id="time" type="range" min="0" max="5" step="0.1" value="0.8"><div class="row"><button id="play" type="button">再生</button><button data-t="0.2">開き始め</button><button data-t="0.8">粒の間隔</button><button data-t="1.5">減衰</button><button data-t="2.5">余韻</button></div></div><p id="error" role="status" hidden>動画を再生できないため、開花0.8秒の静止画を表示しています。号数は切り替えられます。</p>
+<button type="button" id="locate" aria-pressed="false">0.8秒で花の位置を示す</button><p id="look">0.8秒では、黄色い花の輪郭を見てから、その中の明るい点と点の間を見てください。大きく開いた花と、一粒が太く見える花は同じではありません。</p>
+<p><a id="other" href="?flower=kiku">同じ号数・時刻で紫菊を見る</a></p><small>無音の録画です。花の位置と、周りで重なるほかの花は三発で異なります。番組の設定は変更しません。</small></section></div></main>
+<script>
+const q=s=>document.querySelector(s),v=q('video'),range=q('#time'),clock=q('#clock'),play=q('#play');
+const params=new URLSearchParams(location.search),kiku=params.get('flower')==='kiku',stem=kiku?'violet-kiku':'yellow-mansei',go=Number(params.get('go')),initial=[3,4,5].includes(go)?go:3,rawT=params.get('t'),start=rawT!==null&&/^[0-5](?:\.\d)?$/.test(rawT)&&Number(rawT)<=5?Number(rawT):.8;
+const bounds=kiku?[[189,141,266,218],[147,77,282,215],[87,117,234,267]]:[[160,148,230,217],[235,187,379,334],[77,91,233,245]];
+const name=kiku?'紫菊':'黄万星';if(kiku){document.title='第三景の紫菊｜月渡川花火大会';q('h1').textContent='紫菊の先端から、短い尾をたどる';q('#intro').textContent='川霧煙火の第三景を同じ席から見た録画です。3・4号は一つの公演、5号は同じ番組の別公演。三発の開き始めをそろえています。';q('#look').textContent='0.8秒で紫の先端を一つ選び、花の中心に向かって短い筋をたどってください。1.5秒では、同じ場所に筋がどれだけ見えるでしょうか。';q('#other').textContent='同じ号数・時刻で黄万星を見る';}
+v.setAttribute('aria-label','第三景の'+name+'の録画');const still=q('.screen img');still.alt='開花0.8秒の'+name+'。選んだ号数の場面を表示します。';still.src=stem+'.webp';
+const guides=kiku?['開花0.8秒：金色の大輪の左上、月の少し右下に重なる小さな紫の花です。','開花0.8秒：画面上半分の中央、月のまわりに紫色の先端が広がります。','開花0.8秒：画面上半分の中央より左、月の少し下に開く紫の花です。']:['開花0.8秒の目印：3号は画面上半分の中央、金色の大輪の右にある小さな黄色い輪です。3号が開いて0.8秒後、別の5号の黄万星が開くため、下の玉名欄には「五号玉」も出ます。','開花0.8秒の目印：4号は画面右側、青い花の右下に開く黄色い花です。','開花0.8秒の目印：5号は画面中央より左、赤紫の花の左に開く黄色い花です。近くの金色の光とも重なります。'];
+let picked=0,marked=false;
+function updateOther(t){q('#other').href='?flower='+(kiku?'mansei':'kiku')+'&go='+(picked+3)+'&t='+Math.min(5,t).toFixed(1)}
+q('#other').addEventListener('click',()=>{const t=v.hidden ? .8 : (pending??v.currentTime);updateOther(Math.floor(t*10+.00001)/10)});
+function mark(on){marked=on;q('#marker').hidden=!on;q('#locate').setAttribute('aria-pressed',String(on));q('#locate').textContent=on?'目印を消す':'0.8秒で花の位置を示す'}
+function choose(i){picked=i;const [x,y,r,b]=bounds[i];Object.assign(q('#marker').style,{left:(100*x/390)+'%',top:(100*y/650)+'%',width:(100*(r-x)/390)+'%',height:(100*(b-y)/650)+'%'});updateOther(+range.value);q('.screen').style.setProperty('--x',(-100*i/3)+'%');document.querySelectorAll('[data-go]').forEach((b,j)=>b.setAttribute('aria-pressed',String(j===i)));q('#guide').textContent=guides[i]}
+document.querySelectorAll('[data-go]').forEach((b,i)=>b.onclick=()=>choose(i));choose(initial-3);
+let pending=start;function show(t){updateOther(t);if(Math.abs(t-.8)>.055&&marked)mark(false);range.value=t;clock.textContent=Number(t).toFixed(1)+'秒'}
+function seek(t){pending=t;show(t);if(v.readyState>=1){v.currentTime=t;pending=null}}
+v.addEventListener('loadedmetadata',()=>{if(pending!==null)seek(pending)});
+v.addEventListener('timeupdate',()=>{if(pending===null)show(Math.min(5,v.currentTime))});
+range.oninput=()=>{v.pause();seek(+range.value)};document.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{v.pause();seek(+b.dataset.t)});
+function fallback(){v.pause();pending=null;show(.8);v.hidden=true;q('.screen img').hidden=false;q('#transport').hidden=true;q('#error').hidden=false}
+q('#locate').onclick=()=>{if(marked){mark(false);return}v.pause();if(!v.hidden)seek(.8);mark(true)};
+play.onclick=async()=>{if(v.paused){if(v.ended||v.currentTime>=5)seek(0);try{await v.play()}catch(e){if(e.name==='NotSupportedError')fallback()}}else v.pause()};
+v.onplay=()=>{mark(false);play.textContent='一時停止'};v.onpause=v.onended=()=>play.textContent='再生';v.addEventListener('error',fallback);show(start);v.src=stem+'.mp4';
+</script></body></html>

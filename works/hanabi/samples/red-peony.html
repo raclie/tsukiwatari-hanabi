@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><link rel="canonical" href="https://raclie.com/works/hanabi/samples/red-peony.html"><title>月の左下に開く紅万星｜月渡川花火大会</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#1e303c;background:#fff;font:1rem/1.65 system-ui,sans-serif}main{max-width:53rem;margin:auto;padding:1rem}h1{font:600 clamp(1.45rem,4.6vw,2.1rem)/1.35 serif;margin:.25em 0}p{margin:.65em 0}small{color:#526673}.screen{width:min(100%,390px,66svh);position:relative;align-self:start;justify-self:center}.screen video{width:100%;aspect-ratio:3/5;display:block;background:#050813}.controls{min-width:0}fieldset{border:0;margin:.5rem 0;padding:0}legend{font-weight:bold}button{min-height:44px;margin:.15rem .15rem .15rem 0;padding:.32rem .65rem;border:1px solid #647783;border-radius:.3rem;background:#fff;color:#20333f;font:inherit}button[aria-pressed=true]{background:#203f50;color:#fff}button:focus-visible,a:focus-visible{outline:3px solid #1e6dac;outline-offset:2px}a{color:#155278}.layout{display:grid;gap:0 1.6rem}.guide{border-left:3px solid #b46b54;padding-left:.7rem}#status:empty{display:none}@media(min-width:660px){.layout{grid-template-columns:minmax(0,390px) 1fr}.screen{width:min(100%,58svh)}}@media(max-width:659px){.screen{width:min(100%,56svh)}}
+</style></head><body><main><header><small>月渡川花火大会 ／ 第四景の見どころ</small><h1>月の左下に開く紅万星を探す</h1><p>月の少し左下に、赤みのある小さな点が丸く広がります。一度「万星の粒」を見てから「番組のまま」に戻すと、柳や冠菊の筋の間にも同じ点を探せます。</p></header>
+<div class="layout"><div class="screen"><video id="film" controls playsinline muted preload="metadata" aria-label="第四景の同じ4.8秒、縦画面の無音映像"></video></div>
+<section class="controls"><fieldset><legend>同じ時刻で見比べる</legend><button type="button" data-take="concert" aria-pressed="true">番組のまま</button><button type="button" data-take="peony" aria-pressed="false">万星の粒</button><button type="button" data-take="willow" aria-pressed="false">桃柳の粒</button><button type="button" data-take="noWillow" aria-pressed="false">桃柳の粒を外す</button></fieldset>
+<p id="guide" class="guide" aria-live="polite"></p><fieldset><legend>万星と桃柳の開花から</legend><button type="button" data-at="0.60">0.20秒後</button><button type="button" data-at="1.45">1.05秒後</button><button type="button" data-at="2.40">2.00秒後</button><button type="button" id="play">開花の少し前から再生</button></fieldset><p>縦画面で収録した同じ公演の4.8秒です。表示を切り替えても、粒の位置や時刻は変わりません。背景と煙を残し、光る粒の表示だけを切り替えています。音は収録していません。</p>
+<p id="status" role="status"></p><a id="direct" href="red-peony-concert.mp4">選んだ映像を直接開く</a></section></div></main>
+<script>
+'use strict';
+const film=document.querySelector('#film'),guide=document.querySelector('#guide'),statusText=document.querySelector('#status'),direct=document.querySelector('#direct'),choices=[...document.querySelectorAll('[data-take]')];
+const descriptions={concert:'3号の紅万星と5号の桃柳は同時に開きます。月の左下にある万星の点と、その下から広がる桃柳の筋を見てください。',peony:'月の少し左下に、細かな点が丸く開きます。開花から1.05秒後は、点と点の間に夜空が見えます。',willow:'桃柳の中心は万星より少し右下です。柳の上側の筋が、万星の下側と同じ場所に伸びます。',noWillow:'開花1.05秒後は、桃柳の筋を外すと紅万星の下半分の点を見つけやすくなります。上側には別の花の筋が残ります。'};
+let key=null,pending=null,serial=0;
+function sync(){const r=pending;if(!r||film.readyState<1||film.currentSrc!==direct.href)return;const t=Math.min(film.duration,r.t);if(Math.abs(film.currentTime-t)>.015){film.currentTime=t;return}if(film.seeking)return;pending=null;statusText.textContent='';if(r.play)film.play().catch(e=>{if(serial===r.n&&e.name!=='AbortError')statusText.textContent='映像の再生ボタンを押してください。'})}
+function choose(k,t,play){film.pause();pending={n:++serial,t,play};for(const b of choices)b.setAttribute('aria-pressed',String(b.dataset.take===k));guide.textContent=descriptions[k];direct.href='red-peony-'+k+'.mp4';if(k!==key){key=k;film.src=direct.href;statusText.textContent='映像を読み込んでいます。';film.load()}else sync()}
+for(const ev of ['loadedmetadata','canplay','seeked'])film.addEventListener(ev,sync);film.addEventListener('error',()=>{statusText.textContent='映像が開けません。「選んだ映像を直接開く」をお試しください。'});
+for(const b of choices)b.onclick=()=>{if(b.dataset.take!==key)choose(b.dataset.take,pending?.t??film.currentTime,pending?.play??!film.paused)};
+for(const b of document.querySelectorAll('[data-at]'))b.onclick=()=>choose(key,+b.dataset.at,false);document.querySelector('#play').onclick=()=>choose(key,0,true);
+                                                                                      
+function revealFlower(){const r=film.getBoundingClientRect(),y=r.top+r.height*.255,h=document.documentElement.clientHeight;if(y<h*.07||y>h*.90)window.scrollBy({top:y-h*.14,behavior:'instant'})}
+document.querySelector('.controls').addEventListener('click',e=>{if(e.target.closest('button'))revealFlower()});
+choose('concert',1.45,false);
+</script></body></html>

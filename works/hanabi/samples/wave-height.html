@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><link rel="canonical" href="https://raclie.com/works/hanabi/samples/wave-height.html"><title>七色ウェーブ｜二波目の高さを選ぶ</title>
+<style>*{box-sizing:border-box}body{max-width:46rem;margin:auto;padding:1rem;background:#fff;color:#192a3a;font:1rem/1.65 system-ui,sans-serif}h1{font-size:clamp(1.4rem,5vw,2rem);line-height:1.3;margin:.35em 0}p{margin:.5em 0}.switch,.controls{display:flex;flex-wrap:wrap;align-items:center;gap:.45rem;margin:.65rem 0}button{font:inherit;color:inherit;background:white;border:1px solid #728493;border-radius:.4rem;padding:.35em .7em;cursor:pointer}button[aria-pressed=true]{color:white;background:#253d54}button:focus-visible,input:focus-visible{outline:3px solid #0778a5;outline-offset:2px}figure{margin:.75rem 0}.screen{overflow:hidden;aspect-ratio:16/9;background:#0a1020;--offset:0%}.screen video,.screen img{display:block;width:200%;max-width:none;height:100%;transform:translateX(var(--offset))}.screen [hidden]{display:none}label{display:flex;align-items:center;gap:.35rem}.clock{font-variant-numeric:tabular-nums}small{color:#465866}</style></head>
+<body><main><small>月渡川花火大会 ／ 第三景・川霧煙火</small><h1>七色ウェーブの二波目を、どこに開く？</h1>
+<p>中央より少し左で、青い万星のあとに紫の菊が開きます。同じ席からの二つの録画です。青万星が開いた瞬間を0秒として、高さを切り替えても再生位置は変わりません。</p>
+<div class="switch" role="group" aria-label="二波目の高さ"><button type="button" id="normal" aria-pressed="true">通常の高さ</button><button type="button" id="high" aria-pressed="false">一段高く</button></div>
+<figure><div class="screen" id="screen"><video id="clip" muted playsinline preload="metadata" aria-label="第三景、青万星から紫菊へ続く4秒間"><source src="wave-height.mp4" type="video/mp4"></video><img hidden id="still" src="wave-height.webp" alt="青万星の開花から1.75秒、選んだ高さの紫菊"></div><figcaption id="caption">通常の高さ。青い点が淡くなるころ、そのすぐ下に紫の菊が開きます。</figcaption></figure>
+<div class="controls" id="controls"><button type="button" id="play">再生</button><label>青万星が開いてから <input id="time" type="range" min="0" max="4" step=".05" value="0"></label><output class="clock" id="stamp">0.00秒</output></div>
+<div class="controls" id="marks"><button type="button" data-sec=".45">青い一輪を見る</button><button type="button" data-sec="1.60">紫菊の位置を見る</button><button type="button" data-sec="2.15">紫の広がりを見る</button></div>
+<p id="notice" role="status"></p><p><small>4秒・無音。二波目を高くすると、この紫菊は青万星の1.40秒後に開きます（通常は1.15秒後）。1.60秒で止めた紫菊は、通常では開花から0.45秒、高い設定では0.20秒です。同じ育ち具合を比べるのではなく、どこに、いつ現れるかを見てください。後続の花もすべて同じにはなりません。ここでの切り替えは番組表に保存されません。</small></p>
+</main><script>
+const el=id=>document.getElementById(id),v=el('clip'),range=el('time');let pending=null,failed=false;
+function view(high){el('screen').style.setProperty('--offset',high?'-50%':'0%');el('normal').setAttribute('aria-pressed',String(!high));el('high').setAttribute('aria-pressed',String(high));el('caption').textContent=high?'一段高く。青万星が開いた場所より上に、少し遅れて紫菊が開きます。':'通常の高さ。青い点が淡くなるころ、そのすぐ下に紫の菊が開きます。'}
+el('normal').onclick=()=>view(false);el('high').onclick=()=>view(true);
+function sync(){if(pending!==null)return;const t=Math.min(4,v.currentTime);range.value=t;el('stamp').textContent=t.toFixed(2)+'秒'}
+function seek(t){v.pause();if(!v.readyState){pending=t;v.load();return}pending=null;v.currentTime=t;sync()}
+v.onloadedmetadata=()=>{if(pending!==null)seek(pending);else sync()};range.oninput=()=>seek(Number(range.value));document.querySelectorAll('[data-sec]').forEach(b=>b.onclick=()=>seek(Number(b.dataset.sec)));v.ontimeupdate=sync;v.onseeked=sync;
+v.onplay=()=>el('play').textContent='一時停止';v.onpause=()=>el('play').textContent='再生';v.onended=()=>el('play').textContent='もう一度再生';
+el('play').onclick=async()=>{if(!v.paused){v.pause();return}if(v.ended)v.currentTime=0;try{await v.play()}catch{if(!failed)el('notice').textContent='再生できませんでした。もう一度再生ボタンを押してください。'}};
+function fallback(){failed=true;v.hidden=true;el('still').hidden=false;el('controls').style.display=el('marks').style.display='none';el('notice').textContent='動画を読み込めないため、1.75秒の静止画を表示しています。高さは切り替えられます。'}
+v.addEventListener('error',fallback);v.querySelector('source').addEventListener('error',fallback);if(v.error)fallback();
+</script></body></html>

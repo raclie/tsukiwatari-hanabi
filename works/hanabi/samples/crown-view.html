@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<link rel="canonical" href="https://raclie.com/works/hanabi/samples/crown-view.html"><title>大錦冠の一斉｜二つの縦の画角</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:white;color:#172d3c;font:1rem/1.6 system-ui,sans-serif}main{margin:auto;max-width:62rem;padding:clamp(.75rem,3vw,2rem)}header small{color:#526264}h1{font:600 clamp(1.45rem,4vw,2.3rem)/1.3 serif;margin:.15em 0 .4em}p{margin:.5rem 0}.layout{display:grid;grid-template-columns:minmax(14rem,25rem) minmax(14rem,1fr);gap:clamp(1rem,4vw,3rem);align-items:start}.gate{width:min(100%,49svh);aspect-ratio:3/5;position:relative;overflow:hidden;background:#07131c;margin:auto}.gate :is(video,iframe){position:absolute;display:block;left:0;top:0;width:520px;height:800px;max-width:none;border:0;pointer-events:none;transform-origin:0 0}.gate [hidden],[hidden]{display:none!important}button{font:inherit;min-height:2.7rem;border:1px solid #9eaaa6;background:#fff;color:#183f43;padding:.3rem .75rem;border-radius:.3rem;cursor:pointer}button[aria-pressed=true]{background:#184646;color:#fff}button:disabled{color:#677373;cursor:default}button:focus-visible,input:focus-visible{outline:3px solid #1d7683;outline-offset:2px}.row{display:flex;align-items:center;flex-wrap:wrap;gap:.4rem;margin:.65rem 0}.line{border-top:1px solid #d9dfdd;margin:.9rem 0;padding-top:.6rem}input[type=range]{flex:1;min-width:6rem;accent-color:#215c5b}output{font-variant-numeric:tabular-nums}a{color:#16545b}#status{min-height:1.5em;color:#395154}@media(max-width:650px){.layout{display:block}.gate{width:min(100%,40svh)}}
+</style></head><body><main><header><small>月渡川花火大会 ／ 第五景の試写室</small><h1>大錦冠、金の傘をどこまで見るか</h1></header>
+<div class="layout"><div class="gate" id="gate"><video id="film" playsinline preload="metadata" poster="crown-view.jpg" src="crown-view.mp4" aria-label="川霧煙火の大錦冠、元の高さでの二十秒の記録"></video></div><section aria-label="画角と再生"><p>「寄り」で一本の尾を追い、「引き」にすると、その尾の隣に何が開いていたかが見えます。切り替えても同じ瞬間です。</p>
+<div class="row" role="group" aria-label="画角"><button id="near" type="button" aria-pressed="true">寄り</button><button id="wide" type="button" aria-pressed="false">引き</button></div>
+<div id="record"><p><strong>録画：</strong>川霧煙火・元の高さ。番組「二輪から千輪へ」の第五景から、大錦冠の一斉が開く20秒を音付きで抜粋しました。</p><div class="row"><button type="button" id="play">再生</button><button type="button" id="sound" aria-pressed="false">消音</button><output id="clock">0.0 / 20秒</output></div>
+<div class="row"><label for="seek">時間</label><input id="seek" type="range" min="0" max="20" step=".05" value="0"></div><div class="row" aria-label="止めて見比べる"><button type="button" data-mark="4">4秒：左右の冠</button><button type="button" data-mark="12">12秒：垂れる尾</button></div><p>4秒で止め、右端にかかる金の傘を見てください。引くと中心まで見えます。12秒では逆に、寄ったほうが一本ずつの細い尾を追いやすくなります。</p><a href="crown-view.mp4">広く収録した元の映像を開く</a></div>
+<div class="line"><button type="button" id="live">今の編成で試演（無音）</button> <button type="button" id="back" hidden>録画に戻る</button><p id="detail"></p></div><p id="status" role="status"></p></section></div></main>
+<script>
+'use strict';
+const get=id=>document.getElementById(id),gate=get('gate'),film=get('film'),statusLine=get('status'),seek=get('seek');
+const rehearsalEntry='../index.html';
+const opts=new URLSearchParams(location.hash.slice(1)),shops=['月渡屋','川霧煙火','燕屋','遠州堂'];
+const shop=shops.includes(opts.get('shop'))?opts.get('shop'):(opts.has('shop')?'':'川霧煙火'),low=opts.get('crown')==='low';
+let wide=false,frame=null;
+const drawGate=()=>{const scale=gate.clientWidth/(wide?480:390),left=(gate.clientWidth-520*scale)/2,top=wide?0:-117*scale;
+ for(const node of [film,frame])if(node)node.style.transform='translate('+left+'px,'+top+'px) scale('+scale+')';};
+new ResizeObserver(drawGate).observe(gate);drawGate();
+function lens(value){wide=value;get('near').setAttribute('aria-pressed',String(!wide));get('wide').setAttribute('aria-pressed',String(wide));drawGate();}
+get('near').onclick=()=>lens(false);get('wide').onclick=()=>lens(true);
+function clock(){get('play').textContent=film.paused?'再生':'一時停止';const t=film.currentTime||0;seek.value=t;get('clock').textContent=t.toFixed(1)+' / 20秒';}
+for(const type of ['timeupdate','play','pause','seeked','ended'])film.addEventListener(type,clock);
+get('play').onclick=()=>{if(!film.paused){film.pause();return;}film.play().catch(()=>{statusLine.textContent='録画を再生できません。元の映像のリンクも使えます。';});};
+get('sound').onclick=()=>{film.muted=!film.muted;get('sound').setAttribute('aria-pressed',String(film.muted));};
+seek.oninput=()=>{if(film.readyState>0)film.currentTime=Number(seek.value);};
+for(const mark of document.querySelectorAll('[data-mark]'))mark.onclick=()=>{film.pause();film.currentTime=Number(mark.dataset.mark);};
+get('detail').textContent=rehearsalEntry?'試演は'+(shop||'おまかせ')+'・'+(low?'低め':'元の高さ')+(opts.get('lead')==='pair'?'・中央の二発から':'')+'。録画とは別の一回です。':'この保存版は録画専用です。番組表の第五景で「大錦冠の一斉」を選ぶと、その編成でも試演できます。';
+get('live').hidden=!rehearsalEntry;
+get('live').onclick=()=>{if(frame||!rehearsalEntry)return;film.pause();film.hidden=true;get('record').hidden=true;get('live').hidden=true;get('back').hidden=false;
+ const q=new URLSearchParams({'try-act':'5',cue:'nishikiIssei',screen:'crown',shop,unseen:opts.get('unseen')==='1'?'1':'0'});if(low)q.set('crown','low');if(opts.get('lead')==='pair')q.set('lead','pair');
+ frame=document.createElement('iframe');frame.title='大錦冠の一斉の試演';frame.tabIndex=-1;frame.inert=true;frame.src=rehearsalEntry+'#'+q;gate.append(frame);drawGate();statusLine.textContent='試演を準備しています。';get('back').focus();};
+window.addEventListener('message',e=>{if(frame&&e.source===frame.contentWindow&&(location.protocol==='file:'?(e.origin==='null'||e.origin==='file://'):e.origin===location.origin)&&e.data?.type==='hanabi-crown-view'&&typeof e.data.label==='string')statusLine.textContent=e.data.label;});
+get('back').onclick=()=>{if(!frame)return;frame.remove();frame=null;film.hidden=false;get('record').hidden=false;get('live').hidden=false;get('back').hidden=true;statusLine.textContent='録画に戻りました。';get('live').focus();};
+</script></body></html>

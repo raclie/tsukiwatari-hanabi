@@ -1,0 +1,14 @@
+<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><link rel="canonical" href="https://raclie.com/works/hanabi/samples/peony-size.html"><title>月渡屋の万星｜8号と3号を開花から同じ秒数で見る</title>
+<style>*{box-sizing:border-box}body{margin:0 auto;max-width:48rem;padding:1rem;background:white;color:#182939;font:1rem/1.65 system-ui,sans-serif}h1{font-size:clamp(1.4rem,4vw,2rem);margin:.35em 0}fieldset{margin:.75rem 0;border:0;padding:0}button{font:inherit;min-height:44px;padding:.35rem .8rem;margin:.15rem;border:1px solid #627389;background:white;color:#172d40;border-radius:.3rem}button[aria-pressed=true]{color:white;background:#19364c}video{display:block;width:100%;height:min(59vh,34rem);object-fit:contain;background:#0b1119}p{max-width:40rem}</style>
+<main><small>月渡川花火大会 ／ 第三景「千輪菊の花束」</small><h1>月のそばの8号、街の上の3号</h1><p>月渡屋の銀の万星を、二つの番組で見比べます。どちらも開花の少し前から始まります。号数を切り替えると、開いてから同じだけ時間がたった花を見られます。</p>
+<fieldset><legend>見たい一発</legend><button data-size="8" aria-pressed="true">通常の単発・8号</button><button data-size="3" aria-pressed="false">小玉の単発・3号</button></fieldset>
+<video src="peony-8go.mp4" playsinline controls preload="metadata" aria-label="月渡屋・銀の万星の収録"></video>
+<p id="guide" aria-live="polite"></p><button id="bloom">開花から約0.6秒で止める</button><button id="start">最初に戻る</button>
+<p>縦画面で収録した、音付きの5秒間です。映像を切り替えても番組表は変わりません。</p><p><a href="red-peony.html">第四景で、柳と同時に開く3号の紅万星を見る</a></p></main>
+<script>
+const v=document.querySelector('video'),buttons=[...document.querySelectorAll('[data-size]')],hint=document.querySelector('#guide');let size='8',loading=false,serial=0,wantTime=0,wantPlay=false;
+function explain(){hint.textContent=size==='8'?'8号：月のそば、白い点が広く開くところを見てください。':'3号：街並みの少し上、白い点と点の間に見える夜空に注目してください。';buttons.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.size===size)))}
+function swap(next){if(size===next)return;if(!loading){wantTime=v.currentTime||0;wantPlay=!v.paused&&!v.ended}size=next;const stamp=++serial;loading=true;explain();v.onloadedmetadata=()=>{if(stamp!==serial)return;loading=false;v.currentTime=Math.min(wantTime,v.duration);if(wantPlay)v.play().catch(()=>{})};v.src='peony-'+size+'go.mp4'}
+function seek(t){wantTime=t;wantPlay=false;v.pause();if(!loading){if(v.readyState)v.currentTime=t;else v.addEventListener('loadedmetadata',()=>{if(!loading)v.currentTime=wantTime},{once:true})}}
+buttons.forEach(b=>b.onclick=()=>swap(b.dataset.size));document.querySelector('#bloom').onclick=()=>seek(.9);document.querySelector('#start').onclick=()=>seek(0);v.addEventListener('error',()=>{loading=false;hint.textContent='録画を読み込めませんでした。番組の設定は変わっていません。'});explain();
+</script></html>

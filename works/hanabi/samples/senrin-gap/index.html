@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><link rel="canonical" href="https://raclie.com/works/hanabi/samples/senrin-gap/"><title>千輪菊と大錦冠の間合いと位置｜月渡川花火大会</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:white;color:#192d3a;font:16px/1.65 system-ui,sans-serif}main{max-width:50rem;padding:1.1rem;margin:auto}small{color:#4a616b}h1{font:600 clamp(1.6rem,4vw,2.2rem)/1.3 serif;margin:.35em 0}.layout{display:grid;gap:1rem}.stage{max-width:100%;width:min(390px,48svh);justify-self:center}video{width:100%;aspect-ratio:3/5;display:block;background:#080c16}fieldset{border:0;padding:0;margin:0 0 .8em}legend{font-weight:650}button{font:inherit;color:#183749;background:white;border:1px solid #718591;border-radius:5px;min-height:44px;padding:.3em .6em;margin:.15em .2em .15em 0;cursor:pointer}button[aria-pressed=true]{background:#203d50;color:#fff}button:focus-visible,a:focus-visible{outline:3px solid #007896;outline-offset:2px}a{color:#175773}p{margin:.55em 0}#guide{padding:.25em .7em;border-left:3px solid #bf764c}#status:empty{display:none}@media(min-width:650px){.layout{grid-template-columns:minmax(190px,0.8fr) 1.25fr}.stage{width:min(100%,55svh)}}
+</style></head><body><main><small>月渡川花火大会 ／ 終景の途中・12秒の試聴</small><h1>千輪菊と金の冠、間を空ける？　場所を分ける？</h1><p>左の空に、赤と水色の小花が開きます。金色の大錦冠を一発だけ、少し待たせるか、同じ時刻に右隣から上げるか。水色の小花は三つあります。一番高い一輪が、左の赤い小花の右上にあります。そこから、あとで右に開く尺玉へと目を移してみてください。</p>
+<div class="layout"><div class="stage"><video id="film" src="old.mp4" controls playsinline preload="metadata" aria-label="終景の千輪菊と大錦冠、12秒の音付き録画"></video></div><section>
+<fieldset><legend>同じ時刻で切り替える</legend><button type="button" data-take="old" aria-pressed="true">元の間合い</button><button type="button" data-take="beat" aria-pressed="false">8号の大錦冠を0.9秒あとに</button><button type="button" data-take="lane" aria-pressed="false">右隣の台船から（元の間合い）</button></fieldset>
+<fieldset><legend>ここで止めて見る</legend><button type="button" data-at="4.85">4.85秒：左の赤い小花</button><button type="button" data-at="5.35">5.35秒：金の筋が重なる頃</button><button type="button" data-at="6.35">6.35秒：右から続く尺玉の筋</button></fieldset>
+<p id="guide">4.85秒では、上から伸びた何本かの金の筋が、赤い小花を横切ります。</p>
+<button type="button" id="hear">4秒から音付きで聴く</button><button type="button" id="start">最初から再生</button><p id="status" role="status"></p><p>8号の破裂音が立ち上がるのは、元の案と右隣の案では約5.31秒、待たせた案では約6.21秒です。右隣の案では、この合成音の位置も少し中央寄りです。</p>
+<p>同じ縦画面の一公演です。この試聴では番組の設定も、終景の最後の三発も変わりません。</p><a id="direct" href="old.mp4">選んだ録画を直接開く</a></section></div></main>
+<script>
+'use strict';
+const get=id=>document.getElementById(id),v=get('film'),link=get('direct'),status=get('status'),buttons=[...document.querySelectorAll('[data-take]')];
+const fileFor=t=>t+'.mp4';
+let selected='old',pending=null,serial=0;
+function settle(){const q=pending;if(!q||v.readyState<1||v.currentSrc!==link.href)return;if(Math.abs(v.currentTime-q.at)>.016){v.currentTime=q.at;return}if(v.seeking)return;pending=null;status.textContent='';if(q.play)v.play().catch(e=>{if(q.id===serial&&e.name!=='AbortError')status.textContent='録画の再生ボタンを押してください。'})}
+function choose(t,at,play){const changed=t!==selected;v.pause();selected=t;pending={at,play,id:++serial};buttons.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.take===t)));link.href=fileFor(t);get('guide').textContent=t==='old'?'4.85秒では、上から伸びた何本かの金の筋が、赤い小花を横切ります。':t==='lane'?'4.85秒：左の赤い小花を横切る金の筋が減る一方、赤い小花の右上にある、一番高い水色の小花には金の筋が重なります。6.35秒：すでに開いた右の尺玉の筋と、8号の金の筋が近くに見えます。':'4.85秒では、赤い小花の枝分かれが夜空に見えます。5.35秒には、この案でも上から金の筋が届きます。';if(changed){status.textContent='録画を読み込んでいます。';v.src=link.href;v.load()}else settle()}
+for(const ev of ['loadedmetadata','canplay','seeked'])v.addEventListener(ev,settle);
+buttons.forEach(b=>b.onclick=()=>choose(b.dataset.take,pending?.at??v.currentTime,pending?.play??!v.paused));
+document.querySelectorAll('[data-at]').forEach(b=>b.onclick=()=>choose(selected,+b.dataset.at,false));
+get('hear').onclick=()=>{v.muted=false;choose(selected,4,true)};get('start').onclick=()=>choose(selected,0,true);
+v.addEventListener('error',()=>{status.textContent='録画を読み込めません。「選んだ録画を直接開く」をお試しください。'});
+</script></body></html>

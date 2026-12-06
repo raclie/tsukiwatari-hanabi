@@ -1,0 +1,735 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>花火大会 - Hanabi</title>
+<style>
+  html, body {
+    margin: 0; padding: 0;
+    width: 100%; height: 100%;
+    overflow: hidden;
+    background: #000;
+    font-family: "Hiragino Mincho ProN", "Yu Mincho", serif;
+    color: #fff;
+  }
+  canvas {
+    display: block;
+    position: absolute;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+  }
+  #ui {
+    position: absolute;
+    top: 16px; left: 16px;
+    z-index: 10;
+    pointer-events: none;
+    opacity: 0.6;
+    font-size: 13px;
+    letter-spacing: 0.12em;
+    text-shadow: 0 0 8px rgba(0,0,0,0.8);
+  }
+  #ui small { opacity: 0.6; font-size: 11px; }
+  #startOverlay {
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(ellipse at center, rgba(20,20,50,0.6), rgba(0,0,0,0.95));
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    z-index: 100;
+    cursor: pointer;
+    transition: opacity 1.5s ease;
+  }
+  #startOverlay h1 {
+    font-size: 48px;
+    letter-spacing: 0.4em;
+    margin: 0 0 16px 0;
+    text-shadow: 0 0 30px rgba(255,180,100,0.6), 0 0 60px rgba(255,80,80,0.3);
+    background: linear-gradient(180deg, #fff8dc, #ffb347);
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+  #startOverlay p {
+    opacity: 0.7;
+    letter-spacing: 0.2em;
+    font-size: 14px;
+  }
+  #startOverlay.hidden { opacity: 0; pointer-events: none; }
+</style>
+</head>
+<body>
+<div id="ui">
+  花火大会<br>
+  <small>クリックで打ち上げ / Sでサウンド切替 / Fで全画面</small>
+</div>
+<div id="startOverlay">
+  <h1>花 火</h1>
+  <p>クリックして始める</p>
+</div>
+<canvas id="sky"></canvas>
+<canvas id="fw"></canvas>
+<script>
+(() => {
+  const skyCanvas = document.getElementById('sky');
+  const fwCanvas  = document.getElementById('fw');
+  const skyCtx = skyCanvas.getContext('2d');
+  const ctx    = fwCanvas.getContext('2d');
+
+  let W = 0, H = 0, DPR = Math.min(window.devicePixelRatio || 1, 2);
+  let WATER_Y = 0;                  
+  let stars = [];
+  let cityscape = [];
+  let shake = 0;
+
+  function resize() {
+    W = window.innerWidth;
+    H = window.innerHeight;
+    [skyCanvas, fwCanvas].forEach(c => {
+      c.width  = W * DPR;
+      c.height = H * DPR;
+      c.style.width  = W + 'px';
+      c.style.height = H + 'px';
+      c.getContext('2d').setTransform(DPR, 0, 0, DPR, 0, 0);
+    });
+    WATER_Y = H * 0.78;
+    buildStaticScene();
+  }
+
+  function buildStaticScene() {
+         
+    stars = [];
+    const n = Math.floor(W * H / 6000);
+    for (let i = 0; i < n; i++) {
+      stars.push({
+        x: Math.random() * W,
+        y: Math.random() * WATER_Y,
+        r: Math.random() * 1.2 + 0.2,
+        a: Math.random() * 0.7 + 0.3,
+        tw: Math.random() * Math.PI * 2,
+      });
+    }
+             
+    cityscape = [];
+    let x = 0;
+    while (x < W) {
+      const w = 20 + Math.random() * 60;
+      const h = 20 + Math.random() * 90;
+      cityscape.push({ x, w, h });
+      x += w + Math.random() * 4;
+    }
+    drawSky();
+  }
+
+  function drawSky() {
+    const g = skyCtx.createLinearGradient(0, 0, 0, H);
+    g.addColorStop(0.00, '#02030a');
+    g.addColorStop(0.45, '#0a0f25');
+    g.addColorStop(0.75, '#1a1238');
+    g.addColorStop(0.78, '#0e0a20');
+    g.addColorStop(1.00, '#000005');
+    skyCtx.fillStyle = g;
+    skyCtx.fillRect(0, 0, W, H);
+
+        
+    const mx = W * 0.82, my = H * 0.18, mr = 38;
+    const mg = skyCtx.createRadialGradient(mx, my, 0, mx, my, mr * 4);
+    mg.addColorStop(0,    'rgba(255,245,210,0.5)');
+    mg.addColorStop(0.15, 'rgba(255,235,180,0.15)');
+    mg.addColorStop(1,    'rgba(255,235,180,0)');
+    skyCtx.fillStyle = mg;
+    skyCtx.beginPath(); skyCtx.arc(mx, my, mr * 4, 0, Math.PI*2); skyCtx.fill();
+    skyCtx.fillStyle = '#fff5d6';
+    skyCtx.beginPath(); skyCtx.arc(mx, my, mr, 0, Math.PI*2); skyCtx.fill();
+
+        
+    for (const s of stars) {
+      skyCtx.globalAlpha = s.a;
+      skyCtx.fillStyle = '#fff';
+      skyCtx.beginPath(); skyCtx.arc(s.x, s.y, s.r, 0, Math.PI*2); skyCtx.fill();
+    }
+    skyCtx.globalAlpha = 1;
+
+              
+    skyCtx.fillStyle = '#000';
+    for (const b of cityscape) {
+      skyCtx.fillRect(b.x, WATER_Y - b.h, b.w, b.h);
+          
+      const wn = Math.floor(b.w / 8);
+      const hn = Math.floor(b.h / 10);
+      for (let i = 0; i < wn; i++) {
+        for (let j = 0; j < hn; j++) {
+          if (Math.random() < 0.12) {
+            skyCtx.fillStyle = `rgba(255,${200+Math.random()*55|0},${100+Math.random()*100|0},${0.3+Math.random()*0.4})`;
+            skyCtx.fillRect(b.x + 3 + i*8, WATER_Y - b.h + 5 + j*10, 2, 3);
+          }
+        }
+      }
+      skyCtx.fillStyle = '#000';
+    }
+
+               
+    const wg = skyCtx.createLinearGradient(0, WATER_Y, 0, H);
+    wg.addColorStop(0, '#040614');
+    wg.addColorStop(1, '#01020a');
+    skyCtx.fillStyle = wg;
+    skyCtx.fillRect(0, WATER_Y, W, H - WATER_Y);
+  }
+
+                               
+  let audio = null, soundOn = true, masterGain = null;
+  function initAudio() {
+    if (audio) return;
+    audio = new (window.AudioContext || window.webkitAudioContext)();
+    masterGain = audio.createGain();
+    masterGain.gain.value = 0.6;
+    masterGain.connect(audio.destination);
+  }
+  function playLaunch() {
+    if (!soundOn || !audio) return;
+    const t = audio.currentTime;
+    const osc = audio.createOscillator();
+    const g = audio.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(180, t);
+    osc.frequency.exponentialRampToValueAtTime(900, t + 0.9);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(0.08, t + 0.05);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.9);
+    osc.connect(g); g.connect(masterGain);
+    osc.start(t); osc.stop(t + 1.0);
+  }
+  function playBoom(size = 1) {
+    if (!soundOn || !audio) return;
+    const t = audio.currentTime;
+              
+    const dur = 1.2 * size;
+    const buf = audio.createBuffer(1, audio.sampleRate * dur, audio.sampleRate);
+    const d = buf.getChannelData(0);
+    for (let i = 0; i < d.length; i++) {
+      d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i/d.length, 2);
+    }
+    const src = audio.createBufferSource();
+    src.buffer = buf;
+    const filter = audio.createBiquadFilter();
+    filter.type = 'lowpass';
+    filter.frequency.value = 400 / size;
+    const g = audio.createGain();
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(0.9 * size, t + 0.01);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    src.connect(filter); filter.connect(g); g.connect(masterGain);
+    src.start(t); src.stop(t + dur);
+
+              
+    setTimeout(() => playCrackle(size), 200);
+  }
+  function playCrackle(size) {
+    if (!soundOn || !audio) return;
+    const t = audio.currentTime;
+    const dur = 1.5;
+    const buf = audio.createBuffer(1, audio.sampleRate * dur, audio.sampleRate);
+    const d = buf.getChannelData(0);
+    for (let i = 0; i < d.length; i++) {
+      d[i] = (Math.random() < 0.005 ? (Math.random()*2-1) : 0) * 0.6;
+    }
+    const src = audio.createBufferSource();
+    src.buffer = buf;
+    const hp = audio.createBiquadFilter();
+    hp.type = 'highpass'; hp.frequency.value = 3000;
+    const g = audio.createGain();
+    g.gain.value = 0.25 * size;
+    src.connect(hp); hp.connect(g); g.connect(masterGain);
+    src.start(t); src.stop(t + dur);
+  }
+
+                                    
+  const particles = [];
+  const rockets   = [];
+  const smokes    = [];
+  const sparks    = [];      
+
+  const TAU = Math.PI * 2;
+  const G = 0.045;        
+
+              
+  const PALETTES = [
+    ['#ff3b6f','#ff8fb1','#ffd0dd'],       
+    ['#ff6a00','#ffb547','#fff2c8'],        
+    ['#ffe14b','#fff7c4','#ffffff'],        
+    ['#3fa9ff','#a6dcff','#ffffff'],       
+    ['#7affc0','#c8ffe0','#ffffff'],       
+    ['#b97aff','#e0bfff','#fff0ff'],       
+    ['#ff2a2a','#ff8a8a','#ffe0e0'],       
+    ['#fff','#ffe9b0','#fff'],             
+  ];
+
+  function pickPalette() { return PALETTES[(Math.random()*PALETTES.length)|0]; }
+
+  class Rocket {
+    constructor(x, y, tx, ty, type, palette) {
+      this.x = x; this.y = y;
+      this.tx = tx; this.ty = ty;
+      const dx = tx - x, dy = ty - y;
+      const dist = Math.hypot(dx, dy);
+      const speed = 7 + Math.random() * 2;
+      this.vx = dx / dist * speed * 0.4;
+      this.vy = -Math.sqrt(2 * G * (y - ty)) * 1.02;                 
+      this.life = 0;
+      this.maxLife = 120;
+      this.type = type;
+      this.palette = palette;
+      this.trail = [];
+    }
+    update() {
+      this.trail.push({x: this.x, y: this.y});
+      if (this.trail.length > 8) this.trail.shift();
+      this.x += this.vx;
+      this.y += this.vy;
+      this.vy += G * 0.6;
+      this.vx *= 0.995;
+      this.life++;
+              
+      if (this.vy >= -0.5 || this.y <= this.ty) {
+        explode(this.x, this.y, this.type, this.palette);
+        return false;
+      }
+            
+      if (Math.random() < 0.5) {
+        sparks.push(new Spark(this.x + (Math.random()-0.5)*2, this.y + 4,
+          (Math.random()-0.5)*0.3, Math.random()*0.5+0.2,
+          '#ffd590', 0.7, 18));
+      }
+      return true;
+    }
+    draw() {
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      for (let i = 0; i < this.trail.length; i++) {
+        const t = this.trail[i];
+        const a = i / this.trail.length;
+        ctx.fillStyle = `rgba(255,220,150,${a*0.5})`;
+        ctx.beginPath(); ctx.arc(t.x, t.y, 1.5*a + 0.5, 0, TAU); ctx.fill();
+      }
+      ctx.fillStyle = '#fff5c8';
+      ctx.beginPath(); ctx.arc(this.x, this.y, 1.8, 0, TAU); ctx.fill();
+      ctx.restore();
+    }
+  }
+
+  class Particle {
+    constructor(x, y, vx, vy, color, opts = {}) {
+      this.x = x; this.y = y;
+      this.vx = vx; this.vy = vy;
+      this.color = color;
+      this.life = 0;
+      this.maxLife = opts.maxLife || (80 + Math.random()*40);
+      this.size = opts.size || (1.4 + Math.random()*0.8);
+      this.gravity = opts.gravity ?? G;
+      this.drag = opts.drag ?? 0.985;
+      this.trail = opts.trail || false;
+      this.crackle = opts.crackle || false;
+      this.flicker = opts.flicker || false;
+      this.split = opts.split || 0;             
+      this.palette = opts.palette;
+      this.prevX = x; this.prevY = y;
+    }
+    update() {
+      this.prevX = this.x; this.prevY = this.y;
+      this.x += this.vx;
+      this.y += this.vy;
+      this.vy += this.gravity;
+      this.vx *= this.drag;
+      this.vy *= this.drag;
+      this.life++;
+
+                      
+      if (this.split > 0 && this.life === Math.floor(this.maxLife * 0.45)) {
+        for (let i = 0; i < 5; i++) {
+          const a = Math.random() * TAU;
+          const s = 1.2 + Math.random() * 0.8;
+          particles.push(new Particle(this.x, this.y, Math.cos(a)*s, Math.sin(a)*s, this.color, {
+            maxLife: 30 + Math.random()*15, size: this.size*0.8, drag: 0.96
+          }));
+        }
+        return false;
+      }
+      return this.life < this.maxLife && this.y < H + 20;
+    }
+    draw() {
+      const t = 1 - this.life / this.maxLife;
+      let alpha = t;
+      if (this.flicker) alpha *= (0.5 + Math.random()*0.5);
+      if (this.crackle && Math.random() < 0.08) alpha *= 2;
+      ctx.globalAlpha = Math.max(0, Math.min(1, alpha));
+      ctx.fillStyle = this.color;
+      if (this.trail) {
+        ctx.strokeStyle = this.color;
+        ctx.lineWidth = this.size;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(this.prevX, this.prevY);
+        ctx.lineTo(this.x, this.y);
+        ctx.stroke();
+      } else {
+        ctx.beginPath();
+        ctx.arc(this.x, this.y, this.size * (0.6 + t*0.6), 0, TAU);
+        ctx.fill();
+      }
+    }
+  }
+
+  class Spark {
+    constructor(x, y, vx, vy, color, alpha, life) {
+      this.x = x; this.y = y; this.vx = vx; this.vy = vy;
+      this.color = color; this.a = alpha; this.life = 0; this.maxLife = life;
+    }
+    update() {
+      this.x += this.vx; this.y += this.vy;
+      this.vx *= 0.96; this.vy *= 0.96;
+      this.life++;
+      return this.life < this.maxLife;
+    }
+    draw() {
+      const t = 1 - this.life / this.maxLife;
+      ctx.globalAlpha = this.a * t * 0.6;
+      ctx.fillStyle = this.color;
+      ctx.beginPath();
+      ctx.arc(this.x, this.y, 2 + t*3, 0, TAU);
+      ctx.fill();
+    }
+  }
+
+  class Smoke {
+    constructor(x, y) {
+      this.x = x; this.y = y;
+      this.r = 10 + Math.random()*10;
+      this.life = 0;
+      this.maxLife = 200 + Math.random()*100;
+      this.vx = (Math.random()-0.5)*0.2;
+      this.vy = -0.05 - Math.random()*0.1;
+    }
+    update() {
+      this.x += this.vx; this.y += this.vy;
+      this.r += 0.25;
+      this.life++;
+      return this.life < this.maxLife;
+    }
+    draw() {
+      const t = 1 - this.life / this.maxLife;
+      const g = ctx.createRadialGradient(this.x, this.y, 0, this.x, this.y, this.r);
+      g.addColorStop(0, `rgba(200,200,210,${t*0.18})`);
+      g.addColorStop(1, `rgba(200,200,210,0)`);
+      ctx.fillStyle = g;
+      ctx.beginPath(); ctx.arc(this.x, this.y, this.r, 0, TAU); ctx.fill();
+    }
+  }
+
+                                   
+  function explode(x, y, type, palette) {
+    const main = palette[0];
+    const sub  = palette[1];
+    const accent = palette[2];
+
+          
+    sparks.push(new Spark(x, y, 0, 0, '#ffffff', 1.0, 10));
+    smokes.push(new Smoke(x, y));
+    shake = Math.min(shake + 6, 12);
+
+    const size = 0.9 + Math.random() * 0.6;
+    playBoom(size);
+
+    switch (type) {
+      case 'peony': peony(x, y, main, sub, size); break;
+      case 'chrysanthemum': chrysanthemum(x, y, main, sub, size); break;
+      case 'willow': willow(x, y, main, accent, size); break;
+      case 'ring': ring(x, y, main, sub, size); break;
+      case 'palm': palm(x, y, main, accent, size); break;
+      case 'crossette': crossette(x, y, main, sub, size); break;
+      case 'double': doubleBurst(x, y, palette, size); break;
+      case 'heart': heart(x, y, main, sub, size); break;
+      case 'star': starmine(x, y, palette, size); break;
+      default: peony(x, y, main, sub, size);
+    }
+  }
+
+  function peony(x, y, c1, c2, size) {
+    const n = 90 + Math.random()*60 | 0;
+    for (let i = 0; i < n; i++) {
+      const a = Math.random() * TAU;
+      const s = (3 + Math.random()*2.5) * size;
+      const c = Math.random() < 0.8 ? c1 : c2;
+      particles.push(new Particle(x, y, Math.cos(a)*s, Math.sin(a)*s, c, {
+        maxLife: 70 + Math.random()*40, drag: 0.96, flicker: Math.random()<0.3
+      }));
+    }
+  }
+  function chrysanthemum(x, y, c1, c2, size) {
+    const n = 110 * size | 0;
+    for (let i = 0; i < n; i++) {
+      const a = (i / n) * TAU + Math.random()*0.1;
+      const s = (3.5 + Math.random()*1.5) * size;
+      particles.push(new Particle(x, y, Math.cos(a)*s, Math.sin(a)*s, c1, {
+        maxLife: 90, trail: true, size: 1.6, drag: 0.97,
+      }));
+    }
+             
+    for (let i = 0; i < 30; i++) {
+      const a = Math.random()*TAU;
+      const s = (1 + Math.random())*size;
+      particles.push(new Particle(x, y, Math.cos(a)*s, Math.sin(a)*s, c2, {
+        maxLife: 40, size: 1.2
+      }));
+    }
+  }
+  function willow(x, y, c1, c2, size) {
+    const n = 80 * size | 0;
+    for (let i = 0; i < n; i++) {
+      const a = Math.random()*TAU;
+      const s = (1.5 + Math.random()*2) * size;
+      particles.push(new Particle(x, y, Math.cos(a)*s, Math.sin(a)*s * 0.5 - 1, c1, {
+        maxLife: 120 + Math.random()*40,
+        gravity: G * 0.6,
+        drag: 0.98,
+        trail: true, size: 1.3,
+        crackle: Math.random() < 0.3,
+      }));
+    }
+  }
+  function ring(x, y, c1, c2, size) {
+    const n = 60;
+    for (let i = 0; i < n; i++) {
+      const a = (i/n)*TAU;
+      const s = 3.5 * size;
+      particles.push(new Particle(x, y, Math.cos(a)*s, Math.sin(a)*s, c1, {
+        maxLife: 80, size: 1.8, drag: 0.97
+      }));
+    }
+    for (let i = 0; i < 20; i++) {
+      const a = Math.random()*TAU;
+      particles.push(new Particle(x, y, Math.cos(a)*0.5, Math.sin(a)*0.5, c2, {
+        maxLife: 40, size: 1.2
+      }));
+    }
+  }
+  function palm(x, y, c1, c2, size) {
+    const n = 12;
+    for (let i = 0; i < n; i++) {
+      const a = (i/n)*TAU + Math.random()*0.2;
+      const s = (4 + Math.random()) * size;
+            
+      for (let j = 0; j < 8; j++) {
+        const sp = s * (0.6 + j*0.05);
+        particles.push(new Particle(x, y, Math.cos(a)*sp, Math.sin(a)*sp - 0.5, c1, {
+          maxLife: 80 + Math.random()*30, drag: 0.97, size: 2, trail: true
+        }));
+      }
+    }
+            
+    for (let i = 0; i < 40; i++) {
+      const a = Math.random()*TAU;
+      const s = (3 + Math.random()*2) * size;
+      particles.push(new Particle(x, y, Math.cos(a)*s, Math.sin(a)*s, c2, {
+        maxLife: 100, crackle: true, size: 1.4
+      }));
+    }
+  }
+  function crossette(x, y, c1, c2, size) {
+    const n = 30;
+    for (let i = 0; i < n; i++) {
+      const a = (i/n)*TAU;
+      const s = 3.2 * size;
+      particles.push(new Particle(x, y, Math.cos(a)*s, Math.sin(a)*s, c1, {
+        maxLife: 60, size: 1.8, drag: 0.97, split: 1
+      }));
+    }
+  }
+  function doubleBurst(x, y, palette, size) {
+    peony(x, y, palette[0], palette[1], size * 0.6);
+    setTimeout(() => {
+      const p2 = pickPalette();
+      chrysanthemum(x, y, p2[0], p2[1], size * 0.9);
+      playBoom(size * 0.7);
+    }, 350);
+  }
+  function heart(x, y, c1, c2, size) {
+    const n = 80;
+    for (let i = 0; i < n; i++) {
+      const t = (i/n)*TAU;
+                
+      const hx =  16 * Math.pow(Math.sin(t), 3);
+      const hy = -(13*Math.cos(t) - 5*Math.cos(2*t) - 2*Math.cos(3*t) - Math.cos(4*t));
+      const k = 0.25 * size;
+      particles.push(new Particle(x, y, hx*k, hy*k, c1, {
+        maxLife: 80, size: 1.8, drag: 0.965, flicker: true
+      }));
+    }
+  }
+  function starmine(x, y, palette, size) {
+                       
+    for (let i = 0; i < 5; i++) {
+      setTimeout(() => {
+        const px = x + (Math.random()-0.5)*120;
+        const py = y + (Math.random()-0.5)*60;
+        const p = palette[Math.random()<0.5 ? 0 : 1];
+        peony(px, py, p, palette[2], size * 0.45);
+        playBoom(0.4);
+      }, i * 120);
+    }
+  }
+
+                                  
+  function launch(targetX, targetY, type) {
+    const x = W * (0.2 + Math.random()*0.6);
+    const y = H + 10;
+    targetX = targetX ?? (x + (Math.random()-0.5)*W*0.2);
+    targetY = targetY ?? (H * (0.15 + Math.random()*0.30));
+    const palette = pickPalette();
+    type = type ?? randomType();
+    rockets.push(new Rocket(x, y, targetX, targetY, type, palette));
+    playLaunch();
+  }
+  const TYPES = ['peony','chrysanthemum','willow','ring','palm','crossette','double','peony','chrysanthemum','willow','heart','star'];
+  function randomType() { return TYPES[(Math.random()*TYPES.length)|0]; }
+
+                                     
+  function drawReflection() {
+                                       
+    ctx.save();
+    ctx.globalAlpha = 0.35;
+    ctx.globalCompositeOperation = 'lighter';
+                        
+    const srcH = WATER_Y;
+    const dstH = H - WATER_Y;
+                 
+    ctx.scale(1, -1);
+    ctx.drawImage(fwCanvas, 0, 0, W*DPR, srcH*DPR, 0, -WATER_Y - dstH, W, dstH);
+    ctx.restore();
+
+                  
+    ctx.save();
+    ctx.globalCompositeOperation = 'source-over';
+    for (let i = 0; i < 10; i++) {
+      const y = WATER_Y + Math.random() * (H - WATER_Y);
+      ctx.strokeStyle = `rgba(180,200,240,${Math.random()*0.05})`;
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(0, y);
+      ctx.lineTo(W, y);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+                                    
+  let lastAuto = 0;
+  let lastTime = performance.now();
+
+  function loop(now) {
+    const dt = now - lastTime; lastTime = now;
+
+               
+    ctx.globalCompositeOperation = 'destination-out';
+    ctx.fillStyle = 'rgba(0,0,0,0.18)';
+    ctx.fillRect(0, 0, W, H);
+    ctx.globalCompositeOperation = 'lighter';
+
+              
+    const sx = (Math.random()-0.5) * shake;
+    const sy = (Math.random()-0.5) * shake;
+    shake *= 0.9;
+    ctx.save();
+    ctx.translate(sx, sy);
+
+                
+    ctx.globalCompositeOperation = 'source-over';
+    for (let i = smokes.length-1; i >= 0; i--) {
+      if (!smokes[i].update()) smokes.splice(i,1);
+      else smokes[i].draw();
+    }
+    ctx.globalCompositeOperation = 'lighter';
+
+         
+    for (let i = sparks.length-1; i >= 0; i--) {
+      if (!sparks[i].update()) sparks.splice(i,1);
+      else sparks[i].draw();
+    }
+
+           
+    for (let i = rockets.length-1; i >= 0; i--) {
+      if (!rockets[i].update()) rockets.splice(i,1);
+      else rockets[i].draw();
+    }
+
+             
+    for (let i = particles.length-1; i >= 0; i--) {
+      if (!particles[i].update()) particles.splice(i,1);
+      else particles[i].draw();
+    }
+
+    ctx.restore();
+    ctx.globalAlpha = 1;
+
+                      
+    drawReflection();
+
+             
+    lastAuto += dt;
+    const interval = 800 + Math.random()*1400;
+    if (lastAuto > interval) {
+      lastAuto = 0;
+      const burst = Math.random();
+      if (burst < 0.7) {
+        launch();
+      } else if (burst < 0.92) {
+               
+        launch();
+        setTimeout(launch, 200 + Math.random()*300);
+      } else {
+                    
+        const n = 4 + (Math.random()*4|0);
+        for (let i = 0; i < n; i++) {
+          setTimeout(launch, i * (200 + Math.random()*200));
+        }
+      }
+    }
+
+    requestAnimationFrame(loop);
+  }
+
+                                
+  window.addEventListener('resize', resize);
+  document.addEventListener('click', (e) => {
+    if (!audio) initAudio();
+    if (audio.state === 'suspended') audio.resume();
+    if (e.target.id === 'startOverlay' || e.target.closest('#startOverlay')) {
+      document.getElementById('startOverlay').classList.add('hidden');
+                   
+      for (let i = 0; i < 5; i++) setTimeout(launch, i*250);
+      return;
+    }
+    const tx = e.clientX, ty = e.clientY;
+    const x = W * (0.3 + Math.random()*0.4);
+    const palette = pickPalette();
+    rockets.push(new Rocket(x, H+10, tx, ty, randomType(), palette));
+    playLaunch();
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 's' || e.key === 'S') {
+      soundOn = !soundOn;
+    }
+    if (e.key === 'f' || e.key === 'F') {
+      if (!document.fullscreenElement) document.documentElement.requestFullscreen();
+      else document.exitFullscreen();
+    }
+  });
+
+                                
+  resize();
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>

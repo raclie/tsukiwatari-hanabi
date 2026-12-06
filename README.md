@@ -1,0 +1,38 @@
+# 月渡川花火大会
+
+河原で一発ずつ眺めることも、好きな一幕を選んで自分の番組を組むこともできる、ブラウザー用の花火プレイヤーです。このリポジトリは、別の作品から花火を使いたい人のための公開正本です。
+
+[大会を鑑賞する](https://raclie.com/works/hanabi/) · [組み込み例のコード](examples/embed.html) · [利用条件](#利用条件)
+
+## 手元で一発目を観る
+
+リポジトリをダウンロードして展開し、その中で次のコマンドを実行します。Python 3 はローカル配信用です。プレイヤー自体にはパッケージのインストールもビルドも必要ありません。
+
+~~~sh
+python -m http.server 8000 --bind 127.0.0.1
+~~~
+
+ブラウザーで [花火大会を開き](http://127.0.0.1:8000/works/hanabi/)、**「おまかせで観る」**を選ぶと開演します。番組に手を入れたいときは **「一幕だけ選ぶ」** から。WebGL2 が使えない環境では軽量な 2D 版に切り替わります。2D 版の機能は本編と異なります。
+
+## 自分のページに置く
+
+組み込みの最小例は [examples/embed.html](examples/embed.html) です。ローカルサーバーの [組み込み例](http://127.0.0.1:8000/examples/embed.html) を開くと、花火がページの中で動きます。番組表・音・開演の操作はプレイヤー内に任せ、親ページが花火の内部関数を呼ぶ必要はありません。
+
+~~~html
+<iframe src="./works/hanabi/index.html" title="月渡川花火大会"
+        width="960" height="540" allow="fullscreen" allowfullscreen></iframe>
+~~~
+
+`src` はホスト側のページから見た相対パスです。持ち出す単位は **[works/hanabi/](works/hanabi/) フォルダーごと**。本体は [index.html](works/hanabi/index.html)、WebGL2 非対応時の切替先は [classic.html](works/hanabi/classic.html)、番組表で選べる見本映像は [samples/](works/hanabi/samples/) にあります。HTML だけをコピーすると見本映像は再生できません。GitHub のファイル表示用 URL は配信用 URL ではありません。
+
+## 活用例 01：花火を物語とゲームに使う
+
+[月渡川花火大会 Story](https://github.com/raclie/tsukiwatari-hanabi-story) は、ロリポップ！のコンテストに向けて、花火大会の仕組みを借りて作られた別の作品です。物語とミニゲームは Story 側、花火の描画と大会の進行はこちら側が担います。Story は使う版を固定しており、このリポジトリの更新で応募作品が自動的に変わることはありません。
+
+## 使う版を固定する
+
+自分の作品に同じ演出を残すには、`main` の移動に追随せず、取り込んだ**公開コミット**を控えてください。[player.json](player.json) に各配布ファイルの SHA-256 と元になった開発版を記録しています。ダウンロード後に `node tools/verify.mjs` を実行すると、ファイルの不足や内容の違いを検査できます。Node.js はこの検査を使うときだけ必要です。
+
+## 利用条件
+
+© 2026 RACLIE AI WORKS。コードは参考のため公開しています。無断複製・転載・改変を許可するオープンソースライセンスは設定していません。ご自身の作品に組み込んで配布・公開したい場合は、このリポジトリの [Issues](https://github.com/raclie/tsukiwatari-hanabi/issues) で利用方法をご相談ください。

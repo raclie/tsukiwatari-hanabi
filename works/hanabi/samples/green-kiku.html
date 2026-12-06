@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<link rel="canonical" href="https://raclie.com/works/hanabi/samples/green-kiku.html"><title>第一景の翠菊を一輪ずつ見る｜月渡川花火大会</title>
+<style>
+*{box-sizing:border-box}body{max-width:52rem;margin:auto;padding:clamp(.65rem,3vw,1.6rem);font:1rem/1.55 system-ui,sans-serif;color:#203346;background:#fff}h1{font:600 clamp(1.35rem,4.5vw,2rem)/1.3 serif;margin:.22em 0 .42em}p{margin:.35em 0}small{color:#4c6068}fieldset{border:0;padding:0;margin:.45em 0}legend{font-weight:600}button,input{font:inherit}button{margin:.12em .15em .12em 0;border:1px solid #78878c;border-radius:.35rem;background:white;color:#223648;padding:.34rem .67rem;cursor:pointer}button[aria-pressed=true]{background:#184939;color:#fff}button:focus-visible,input:focus-visible{outline:3px solid #396fad;outline-offset:2px}.layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(16rem,1fr);gap:1rem;align-items:start}.screen{width:min(100%,42vh);width:min(100%,42dvh);margin:0 auto;aspect-ratio:390/650;position:relative;overflow:hidden;background:#08121b}.screen video{width:200%;height:200%;position:absolute;top:0;left:0;max-width:none;transform:translate(var(--x,0%),var(--y,-50%))}label{display:block}input[type=range]{width:min(100%,18rem);accent-color:#205640}a{color:#145345}#where{min-height:3.1em}@media(max-width:620px){.layout{grid-template-columns:1fr;gap:.25rem}.screen{width:min(100%,46vh);width:min(100%,46dvh)}}@media(max-height:470px) and (min-width:560px){.screen{width:min(100%,46vh)}}
+</style></head><body><main>
+<small>月渡川花火大会 ／ 第一景の見本</small><h1>翠菊の、光る先端から尾へ</h1>
+<p>作品の第一景で描画した、別々の4号の翠菊です。まず「この菊だけ」で一輪を覚え、「番組のまま」に戻して探してみてください。</p>
+<div class="layout"><div class="screen" id="screen"><video id="film" muted playsinline preload="metadata" src="green-kiku.mp4" aria-label="選択した翠菊の比較映像"></video></div><div>
+<fieldset><legend>どの一発を見る？</legend><button type="button" data-shot="0" aria-pressed="false">初めの翠菊</button><button type="button" data-shot="1" aria-pressed="true">銀菊と重なる翠菊</button></fieldset>
+<fieldset><legend>周りの花</legend><button type="button" data-layer="0" aria-pressed="true">番組のまま</button><button type="button" data-layer="1" aria-pressed="false">この菊だけ</button></fieldset>
+<p id="where" aria-live="polite"></p>
+<button type="button" id="play">再生</button><button type="button" id="tip">先端と尾で止める（映像0.8秒）</button>
+<label>再生位置 <output id="time">0.8秒</output><br><input id="seek" type="range" min="0" max="3.4" step="0.01" value="0.8"></label>
+<p><small>映像は無音・等速です。周りの花を切り替えると、同じ一発の同じ瞬間を見られます。翠菊を選び直すと、別の一発を開花から同じ経過時間で見られます。番組表や本編の打ち方は変わりません。</small></p></div></div>
+<p><a href="kiku-beat.html">銀菊をあとから開くと？　二輪の間を音付きで試す</a></p>
+<details><summary>この見本について</summary><p>通常番組の第一景で自然に選ばれた二発を、それぞれ開花の0.2秒前から収録しました。「この菊だけ」ではほかの花の星と煙を描かず、視点やこの菊の動きはそのままです。隣の花を消すのはこの比較だけです。</p>
+<a href="green-kiku.mp4">四つを並べた元映像を開く</a>（上：初めの翠菊、下：銀菊と重なる翠菊。左：番組のまま、右：この菊だけ）</details>
+<noscript><p>切り替えにはJavaScriptが必要です。上の「この見本について」から元映像を開けます。</p></noscript></main>
+<script>
+const film=document.querySelector('#film'),screenBox=document.querySelector('#screen'),seek=document.querySelector('#seek'),play=document.querySelector('#play'),where=document.querySelector('#where'),time=document.querySelector('#time');
+let shot=1,layer=0,initial=.8;
+function select(){screenBox.style.setProperty('--x',layer?'-50%':'0%');screenBox.style.setProperty('--y',shot?'-50%':'0%');for(const b of document.querySelectorAll('[data-shot]'))b.setAttribute('aria-pressed',String(+b.dataset.shot===shot));for(const b of document.querySelectorAll('[data-layer]'))b.setAttribute('aria-pressed',String(+b.dataset.layer===layer));where.textContent='映像0.8秒（開花0.6秒後）の見どころ：'+(shot?'画面の左右中央、上から約3分の1。':'画面右、街の上。')+(shot&&!layer?'左から重なる銀菊の右側に、緑の先端と橙の短い筋が見えます。':'緑の先端から中心へ目を移すと、その内側に細い橙の筋が見えます。');}
+for(const b of document.querySelectorAll('[data-shot]'))b.onclick=()=>{shot=+b.dataset.shot;select()};for(const b of document.querySelectorAll('[data-layer]'))b.onclick=()=>{layer=+b.dataset.layer;select()};
+function showTime(t){seek.value=String(t);time.value=t.toFixed(1)+'秒';seek.setAttribute('aria-valuetext',time.value)}
+function stopAt(t){film.pause();if(film.readyState>=1){initial=null;film.currentTime=Math.min(t,3.4);showTime(film.currentTime)}else{initial=t;showTime(t)}}
+film.addEventListener('loadedmetadata',()=>{if(initial!==null)stopAt(initial)});film.addEventListener('timeupdate',()=>showTime(Math.min(film.currentTime,3.4)));film.addEventListener('play',()=>play.textContent='一時停止');film.addEventListener('pause',()=>play.textContent='再生');film.addEventListener('error',()=>where.textContent='映像を読み込めませんでした。「この見本について」から元映像を開けます。');
+play.onclick=async()=>{if(!film.paused){film.pause();return}if(film.ended||film.currentTime>=3.4)stopAt(0);try{await film.play()}catch{where.textContent='再生を始められませんでした。元映像のリンクも使えます。'}};
+document.querySelector('#tip').onclick=()=>stopAt(.8);seek.oninput=()=>stopAt(+seek.value);select();stopAt(initial);
+</script></body></html>

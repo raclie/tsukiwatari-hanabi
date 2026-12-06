@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><link rel="canonical" href="https://raclie.com/works/hanabi/samples/crown-prelude.html"><title>第五景の大錦冠｜中央の二発から一斉へ</title>
+<style>*{box-sizing:border-box}body{margin:0;background:#fff;color:#1d3037;font:1rem/1.65 system-ui,sans-serif}main{max-width:55rem;margin:auto;padding:clamp(.8rem,3vw,2rem)}header small{color:#536766}h1{font:600 clamp(1.4rem,4.4vw,2rem)/1.35 serif;margin:.2rem 0 .7rem}.layout{display:grid;grid-template-columns:minmax(12rem,23rem) minmax(13rem,1fr);gap:clamp(.9rem,3vw,2.3rem);align-items:start}video{display:block;width:min(100%,48svh);height:auto;aspect-ratio:480/836;background:#06101a;margin:auto}.controls{display:flex;gap:.4rem;flex-wrap:wrap;margin:.7rem 0}button{min-height:2.75rem;font:inherit;border:1px solid #9cadab;background:white;color:#164542;padding:.25rem .7rem;border-radius:.3rem;cursor:pointer}button[aria-pressed=true]{background:#184845;color:white}button:focus-visible{outline:3px solid #197982}a{color:#145955}p{margin:.45rem 0}output{font-variant-numeric:tabular-nums}@media(max-width:620px){.layout{display:block}video{width:min(100%,44svh)}}</style></head>
+<body><main><header><small>月渡川花火大会 ／ 川霧煙火の第五景</small><h1>大錦冠｜中央の二発から一斉へ</h1></header>
+<div class="layout"><video id="film" controls playsinline preload="metadata" src="crown-prelude.mp4" aria-label="第五景の同じ区間。前半は今の一斉、後半は中央の二発から始める案"></video><section><p>2秒で空の中央を見てください。一斉では金の傘が重なり、二発から始める案では、まず一輪が見えます。7秒では水際へ垂れる筋とその上の冠、12秒では一斉に残る細い尾と、もう一方の左寄りでまだ明るい冠を見比べてください。音の間も違います。画角と高さはどちらも同じです。</p>
+<div class="controls" role="group" aria-label="同じ番組時刻に切り替える"><button id="first" aria-pressed="true" disabled>今の一斉</button><button id="second" aria-pressed="false" disabled>中央の二発から</button></div>
+<output id="clock">映像を読み込み中</output><div class="controls" aria-label="録画を止めて見る"><button data-at="2" disabled>2秒：開き始め</button><button data-at="7" disabled>7秒：広がる冠</button><button data-at="12" disabled>12秒：垂れる尾</button></div>
+<p>切り替えても、録画の中の秒数はそのままです。通しで再生すると、20秒で次の案に移ります。</p><p>同じ五景・同じ煙火店から始めた二つの公演です。打ち上げる順が変わると、その後の抽選も変わります。同じ12発を使って開く順だけを比べた診断は別に行いました。この録画はその診断ではありません。</p><a href="crown-prelude.mp4">音付きの比較映像を直接開く</a><p id="error" role="status"></p></section></div></main>
+<script>
+'use strict';
+const v=document.querySelector('#film'),one=document.querySelector('#first'),two=document.querySelector('#second'),clock=document.querySelector('#clock'),marks=[...document.querySelectorAll('[data-at]')],end=20;
+let ready=false;
+function at(){const b=v.currentTime>=end;return {b,t:Math.min(end,v.currentTime-(b?end:0))};}
+function sync(){if(!ready)return;const {b,t}=at();one.setAttribute('aria-pressed',String(!b));two.setAttribute('aria-pressed',String(b));clock.textContent=(b?'中央の二発から':'今の一斉')+' ／ '+t.toFixed(1)+'秒';}
+function choose(b){if(!ready)return;const {t}=at();v.currentTime=(b?end:0)+Math.min(t,end-.05);sync();}
+one.onclick=()=>choose(false);two.onclick=()=>choose(true);for(const m of marks)m.onclick=()=>{if(!ready)return;const {b}=at();v.pause();v.currentTime=(b?end:0)+Number(m.dataset.at);sync();};
+v.addEventListener('loadedmetadata',()=>{if(Math.abs(v.duration-40)>.12){document.querySelector('#error').textContent='比較映像の長さを確認できません。直接開くリンクを使ってください。';return;}ready=true;for(const b of [one,two,...marks])b.disabled=false;sync();});
+for(const k of ['timeupdate','seeked','ended','pause'])v.addEventListener(k,sync);
+v.addEventListener('error',()=>{document.querySelector('#error').textContent='映像を読み込めません。映像ファイルが同じ場所にあるか確認してください。';});
+</script></body></html>
