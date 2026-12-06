@@ -703,6 +703,25 @@
 'use strict';
 
                                                                                            
+const fxQuery=new URLSearchParams(location.search);
+const fxHost=window.parent!==window && fxQuery.get('embed')==='1';
+const fxTransparent=fxQuery.get('background')==='transparent';
+let fxRequest=()=>({error:'renderer-unavailable'}), fxTick=null, fxAsleep=false, fxUntil=0;
+if(fxHost || fxTransparent){
+  const root=document.documentElement,style=document.createElement('style');
+  root.toggleAttribute('data-fx-host',fxHost);root.toggleAttribute('data-fx-clear',fxTransparent);
+  style.textContent='html[data-fx-clear],html[data-fx-clear] body{background:transparent!important}html[data-fx-clear] #smoke,html[data-fx-host] body>:not(#gl):not(#smoke){display:none!important}';
+  document.head.append(style);
+}
+if(fxHost){
+  const allowed=fxQuery.has('parentOrigin')?fxQuery.get('parentOrigin'):location.origin;
+  window.addEventListener('message',event=>{
+    const m=event.data;
+    if(event.source!==parent || event.origin!==allowed || !/^https?:\/\//.test(allowed) || !m ||
+       m.channel!=='tsukiwatari/v1' || !Number.isSafeInteger(m.id) || m.id<1)return;
+    parent.postMessage({channel:'tsukiwatari/v1',id:m.id,...fxRequest(m)},event.origin);
+  });
+}
 function riverBackground(search, definitions) {
   const city = { id: 'modern', layout: 'city', streetlight: 'teal' };
   const id = new URLSearchParams(search).get('background');
@@ -822,11 +841,12 @@ smokeCanvas.style.willChange = 'transform';
 const smokes = [];            
 const recentBursts = [];                                          
 const gl = glCanvas.getContext('webgl2', {
-  antialias: false, alpha: false, depth: false, stencil: false,
+  antialias: false, alpha: fxTransparent, depth: false, stencil: false,
   powerPreference: 'high-performance',
 });
 const classicDestination='classic.html'+(riverScene.id==='modern'?'':'?background='+encodeURIComponent(riverScene.id));
 function cannotStartRenderer(){
+  if(fxHost)return;                                                                                    
   if(trialAct){document.body.replaceChildren();trialBar('試演の描画を開始できませんでした。');}
   else location.replace(classicDestination);
 }
@@ -1050,7 +1070,7 @@ const MANGE_ROUND_GRAVITY = !new URLSearchParams(location.search).has('oldmanger
                                                           
                                      
 const WORLD_LIGHT = hasFloat && new URLSearchParams(location.search).has('worldlight')
-  && !new URLSearchParams(location.search).has('oldworldlight');
+  && !new URLSearchParams(location.search).has('oldworldlight') && !fxTransparent;
 
                                              
 const STAR_VS = `#version 300 es
@@ -2375,9 +2395,23 @@ void main() {
 }`;
 
 let starProg,fadeProg,downProg,upProg,compProg;
+const FX_COMPOSITE_FS = `#version 300 es
+precision highp float;
+in vec2 vUV;
+uniform sampler2D uScene,uBloom,uDots;
+uniform float uDotWeight,uExposure,uBloomAmt;
+out vec4 o;
+void main(){
+  vec3 light=texture(uScene,vUV).rgb+texture(uBloom,vUV).rgb*uBloomAmt;
+  if(uDotWeight>0.0)light+=texture(uDots,vUV).rgb*uDotWeight;
+  vec3 x=max(vec3(0.0),light*uExposure);
+  vec3 rgb=pow(clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.0,1.0),vec3(1.0/2.2));
+                                                                              
+  o=vec4(rgb,max(max(rgb.r,rgb.g),rgb.b));
+}`;
 try {
   starProg=program(STAR_VS, STAR_FS);fadeProg=program(QUAD_VS, FADE_FS);
-  downProg=program(QUAD_VS, DOWN_FS);upProg=program(QUAD_VS, UP_FS);compProg=program(QUAD_VS, COMP_FS);
+  downProg=program(QUAD_VS, DOWN_FS);upProg=program(QUAD_VS, UP_FS);compProg=program(QUAD_VS, fxTransparent ? FX_COMPOSITE_FS : COMP_FS);
 } catch(error) { console.warn('WebGL initialization failed',error);cannotStartRenderer();return; }
                                              
 let worldLight = null;
@@ -5376,6 +5410,7 @@ function loadS() {
   } catch (_) {}
 }
 function saveS() {
+  if(fxHost)return;
   if(trialAct)return;
   S.knownTypes = TYPE_DEFS.map(t => t.id);                                
   try { localStorage.setItem(S_KEY, JSON.stringify(S)); } catch (_) {}
@@ -5406,6 +5441,7 @@ const ZUKAN_FEATS = [
 ];
                                                     
 function saveZukan() {
+  if(fxHost){zukanDirty=false;return;}
   if(trialAct){zukanDirty=false;return;}
   zukanDirty = false;
   try { localStorage.setItem(Z_KEY, JSON.stringify(zukan)); } catch (_) {}
@@ -10501,6 +10537,7 @@ function loop(now) {
   else if (perfEma < 17.5 && QUALITY < 1) QUALITY = Math.min(1, QUALITY + dt * 0.05);
   if (paused) dt = 0;
   simTime += dt;
+  if(fxTick)fxTick();
   for (const rig of curtainRigs) if (simTime > rig.until) curtainRigs.delete(rig);
 
   if (dt > 0) {
@@ -10909,7 +10946,8 @@ function loop(now) {
         ...(worldLight ? { light: measureLight() } : {}) });
   }
 
-  requestAnimationFrame(loop);
+  if(!fxHost || simTime<fxUntil)requestAnimationFrame(loop);
+  else fxAsleep=true;
 }
 
                                             
@@ -10917,6 +10955,7 @@ function loop(now) {
 window.addEventListener('resize', resize);
 window.visualViewport?.addEventListener('resize', resize);
 document.addEventListener('click', (e) => {
+  if(fxHost)return;
   if(trialAct)return;
   if (e.target.closest('#setPanel') || e.target.closest('#setBtn')) return;                
                                     
@@ -11202,6 +11241,7 @@ function toast(msg, duration = 2400) {
 }
 
 document.addEventListener('keydown', (e) => {
+  if(fxHost)return;
   if(trialAct)return;
   if(riverRenderLost)return;
   if (document.getElementById('programmePanel').open) return;
@@ -11255,7 +11295,7 @@ const SPEED = Math.max(parseFloat(PARAMS.get('speed')) || 1, 1);
 const CENTER_DEBUG = PARAMS.has('center');                 
 const SOLO = PARAMS.get('solo');                                                       
 const SOLO_CENTER = !PARAMS.has('oldsolocenter');
-loadS();
+if(!fxHost)loadS();
                                 
                                                
 for (const t of TYPE_DEFS) {
@@ -11361,6 +11401,42 @@ if(trialAct){
   }
 }
 const recovery=document.getElementById('riverRecovery');
+if(fxHost){
+  S.auto=false;S.soundOn=false;S.showCards=false;S.showTitles=false;
+  const shellTypes=['chrysanthemum','peony','kamuro','ring','saturn','willow'];
+  const sizes=[3,4,5,6,7,8,10];
+  let queue=[],last=-Infinity,visibleUntil=0;
+  const wake=()=>{
+    if(fxAsleep && !riverRenderLost){fxAsleep=false;lastTime=performance.now();requestAnimationFrame(loop);}
+  };
+  window.addEventListener('resize',wake);
+  function cue(o,at){
+    if(!o || typeof o!=='object' || !shellTypes.includes(o.type) || !sizes.includes(o.go) ||
+       !Number.isFinite(at) || at<0 || at>30)return null;
+    const x=o.x===undefined?.5:o.x;
+    return Number.isFinite(x)&&x>=.1&&x<=.9?{at,type:o.type,go:o.go,x}:null;
+  }
+  fxTick=()=>{
+    while(queue.length && queue[0].at<=simTime){
+      const shot=queue.shift();launch(shot.x*W,undefined,shot.type,shot.go,{fromX:shot.x*W});
+      visibleUntil=simTime+18;
+    }
+  };
+  fxRequest=m=>{
+    if(riverRenderLost)return {error:'renderer-lost'};
+    if(m.action==='ready')return {ok:true,version:1,types:shellTypes,sizes};
+    if(m.action==='stop'){queue=[];fxUntil=visibleUntil;return {ok:true};}
+    if(m.action!=='launch' && m.action!=='playProgram')return {error:'unknown-command'};
+    const seq=m.action==='launch'?[cue(m.payload,0)]:
+      Array.isArray(m.payload)&&m.payload.length>0&&m.payload.length<=16?Array.from(m.payload,o=>cue(o,o?.at)):null;
+    if(!seq || seq.some((s,i)=>!s || i>0 && s.at-seq[i-1].at<.25))return {error:'invalid-cue'};
+    if(queue.length || performance.now()-last<250)return {error:'busy'};
+    last=performance.now();queue=seq.map(s=>({...s,at:s.at+simTime}));
+    fxUntil=queue[queue.length-1].at+18;
+    wake();
+    return {ok:true,count:seq.length};
+  };
+}
 document.getElementById('settingsClassic').href=classicDestination;
 if(self!==top){
   const link=document.getElementById('riverBug'),copy=document.getElementById('riverBugCopy');
@@ -11377,7 +11453,7 @@ glCanvas.addEventListener('webglcontextlost',()=>{
   if(trialAct){
     const state=document.getElementById('actTrialState');
     if(state)state.textContent='試演の描画が中断されました。番組表に戻ってやり直してください。';
-  }else if(!recovery.open)recovery.showModal();
+  }else if(!fxHost && !recovery.open)recovery.showModal();
 });
 requestAnimationFrame(loop);
 })();

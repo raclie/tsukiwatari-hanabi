@@ -1,0 +1,40 @@
+<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>自分のページに花火を上げる｜月渡川</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#192f3b;background:white;font:1rem/1.65 system-ui,sans-serif}main{max-width:52rem;margin:auto;padding:clamp(1rem,4vw,3rem)}h1{font:600 clamp(1.7rem,6vw,3rem)/1.25 serif;margin:.3em 0}.tag{color:#476965;font-size:.82rem;letter-spacing:.12em}
+.stage{position:relative;isolation:isolate;background:linear-gradient(130deg,#103447,#445269 68%,#92614c);color:#fff;overflow:hidden;min-height:220px;height:clamp(220px,48vw,380px);border-radius:12px;display:grid;place-items:center;text-align:center}.stage strong{font:500 1.4rem/1.7 serif}.stage small{display:block;font:normal .85rem system-ui}#layer{position:absolute;inset:0;pointer-events:none}
+.controls{display:flex;gap:.5rem;flex-wrap:wrap;margin:1rem 0}button{font:inherit;min-height:44px;padding:.45em .85em;border:1px solid #64787d;border-radius:.5rem;background:white;color:#19363f;cursor:pointer}button:first-child{background:#193e43;color:white}button:disabled{opacity:.55;cursor:default}button:focus-visible,a:focus-visible{outline:3px solid #ba650e;outline-offset:3px}
+pre{padding:1em;overflow:auto;color:#e8f3f2;background:#152d37;border-radius:.5rem;font-size:.85em}a{color:#185767}#status{min-height:1.65em}
+</style></head><body><main><span class="tag">月渡川 ／ 組み込みレシピ</span>
+<h1>自分のページに、花火を一発。</h1><p>下の文字とグラデーションは親ページのものです。好きなときに花火を重ねてみてください。音は出ません。花火には閃光があります。</p>
+<div class="stage"><strong>夏の便り<small>ここはあなたのページです</small></strong><div id="layer"></div></div>
+<div class="controls"><button id="single" disabled>菊を一発上げる</button><button id="three" disabled>三発のミニ番組</button><button id="stop" disabled>残りを止める</button></div>
+<p id="status" role="status">花火の準備中です。</p><noscript>この例にはJavaScriptが必要です。</noscript>
+<h2>持ち帰るには</h2><p>配布版の <code>works/hanabi/</code> と <code>examples/hanabi-player.js</code> を同じ構成でコピーします。次の例は配布フォルダーの直下に置くHTML用です。HTTPサーバーから開いてください。</p>
+<pre><code>&lt;div id="sky" style="height:300px;background:#294858"&gt;&lt;/div&gt;
+&lt;button id="fire" disabled&gt;花火を上げる&lt;/button&gt;
+&lt;script type="module"&gt;
+import {mountHanabi} from './examples/hanabi-player.js';
+const show = mountHanabi(document.querySelector('#sky'));
+const fire = document.querySelector('#fire');
+try {
+  await show.ready;
+  fire.disabled = false;
+  fire.onclick = () =&gt; show.launch({type:'peony', go:5}).catch(console.warn);
+} catch { fire.textContent = '花火を表示できません'; }
+&lt;/script&gt;
+&lt;a href="./works/hanabi/index.html"&gt;プレイヤーだけを開く&lt;/a&gt;</code></pre>
+<p><a href="embed.html">操作もおまかせの五幕を貼る</a> · <a href="backgrounds.html">川の背景を選ぶ</a> · <a href="../works/hanabi/classic.html">軽量版を観る</a></p>
+<script type="module">
+import {mountHanabi} from './hanabi-player.js';
+const status=document.querySelector('#status'),show=mountHanabi(document.querySelector('#layer'));
+const shots=[{at:0,type:'peony',go:5,x:.28},{at:2,type:'ring',go:6,x:.7},{at:4,type:'kamuro',go:8,x:.5}];
+function bind(id,fn,ok){const b=document.querySelector(id);b.disabled=false;b.onclick=async()=>{
+  try{await fn();status.textContent=ok;}catch(e){status.textContent=e.message==='busy'?'打ち上げ待ちです。少し待つか、残りを止めてください。':'花火に接続できません。ページを読み直してください。';}
+};}
+try{await show.ready;status.textContent='準備できました。ボタンで打ち上げます。';
+  bind('#single',()=>show.launch({type:'chrysanthemum',go:6}),'菊を一発受け付けました。');
+  bind('#three',()=>show.playProgram(shots),'牡丹、輪、冠菊の順に打ち上げます。');
+  bind('#stop',()=>show.stop(),'予約を取り消しました。打ち上げ済みの花は自然に消えます。');
+}catch{status.textContent='この環境では組み込み花火を開始できません。下の軽量版をお試しください。';}
+</script></main></body></html>
